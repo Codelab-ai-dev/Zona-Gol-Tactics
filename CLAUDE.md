@@ -1,0 +1,11 @@
+# Claude Code development guidelines
+- Read docs/requirements.md and docs/architecture.md before implementing an issue.
+- Work on one issue per branch; include the ZGT identifier in PR titles. Do not close issues until acceptance criteria are verified.
+- Use pnpm, strict TypeScript, React, Vite, Three.js and React Three Fiber. Resolve compatible stable dependency versions at implementation time and commit the lockfile.
+- Keep simulation-core free from UI, browser and rendering dependencies. Coordinates use meters, X/Z ground plane and Y up; simulation time uses seconds.
+- Use a fixed simulation timestep; render interpolated snapshots. Seed randomness; never use wall clock or Math.random inside core logic.
+- Test deterministic replay, invalid input, reset and pause. Treat cross-platform floating point equivalence as a separate validation concern.
+- Run lint, typecheck, unit tests and build before opening PRs. Report failures honestly.
+- Keep assets original or licensed; document provenance. No credentials in source control.
+- Avoid backend, authentication, LLMs and speculative abstractions in milestone 0.1.0.
+- Update documentation and ADRs when architecture changes. Never merge or deploy without authorization.
