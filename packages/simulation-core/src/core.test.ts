@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { testScenario } from './fixtures.ts'
-import { createInitialSnapshot, createRng, secondsToTicks, step, ticksToSeconds, validateScenario } from './index.ts'
+import { createInitialSnapshot, createRng, createSimulation, secondsToTicks, step, ticksToSeconds, validateScenario } from './index.ts'
 
 describe('createRng', () => {
   it('reproduce la misma secuencia con la misma semilla', () => {
@@ -82,21 +82,24 @@ describe('snapshots', () => {
   it('parte del tick 0 sin compartir referencias con el escenario', () => {
     const s = createInitialSnapshot(testScenario)
     expect(s.tick).toBe(0)
-    expect(s.players).toEqual(testScenario.players)
+    // El snapshot lleva el estado, no el guion.
+    expect(s.players).toEqual(testScenario.players.map((p) => ({ id: p.id, team: p.team, number: p.number, role: p.role, position: p.position })))
     expect(s.players).not.toBe(testScenario.players)
     expect(Object.isFrozen(s.players[0]?.position)).toBe(true)
   })
 
   it('step avanza un tick y no muta el snapshot anterior', () => {
-    const s0 = createInitialSnapshot(testScenario)
-    const s1 = step(s0)
+    const sim = createSimulation(testScenario)
+    const s0 = sim.initial
+    const s1 = step(sim, s0)
     expect(s1.tick).toBe(1)
     expect(s0.tick).toBe(0)
   })
 
   it('reset: volver a crear el snapshot inicial da el mismo estado', () => {
-    let s = createInitialSnapshot(testScenario)
-    for (let i = 0; i < 120; i++) s = step(s)
+    const sim = createSimulation(testScenario)
+    let s = sim.initial
+    for (let i = 0; i < 120; i++) s = step(sim, s)
     expect(createInitialSnapshot(testScenario)).toEqual(createInitialSnapshot(testScenario))
     expect(s.tick).toBe(120)
   })

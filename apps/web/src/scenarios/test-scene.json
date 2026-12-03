@@ -2,15 +2,164 @@
   "schemaVersion": 1,
   "id": "test-3v2",
   "name": "Escena de prueba 3v2",
-  "pitch": { "length": 105, "width": 68 },
-  "simulation": { "timestep": 0.016666666666666666, "seed": 42 },
+  "pitch": {
+    "length": 105,
+    "width": 68
+  },
+  "simulation": {
+    "timestep": 0.016666666666666666,
+    "seed": 42
+  },
   "players": [
-    { "id": "home-9", "team": "home", "number": 9, "role": "outfield", "position": { "x": 20, "y": 0, "z": 0 } },
-    { "id": "home-7", "team": "home", "number": 7, "role": "outfield", "position": { "x": 18, "y": 0, "z": -12 } },
-    { "id": "home-11", "team": "home", "number": 11, "role": "outfield", "position": { "x": 18, "y": 0, "z": 12 } },
-    { "id": "away-4", "team": "away", "number": 4, "role": "outfield", "position": { "x": 32, "y": 0, "z": -5 } },
-    { "id": "away-5", "team": "away", "number": 5, "role": "outfield", "position": { "x": 32, "y": 0, "z": 5 } },
-    { "id": "away-1", "team": "away", "number": 1, "role": "goalkeeper", "position": { "x": 51, "y": 0, "z": 0 } }
+    {
+      "id": "home-9",
+      "team": "home",
+      "number": 9,
+      "role": "outfield",
+      "position": {
+        "x": 20,
+        "y": 0,
+        "z": 0
+      },
+      "path": [
+        {
+          "time": 2,
+          "x": 24,
+          "z": -2
+        },
+        {
+          "time": 5,
+          "x": 36,
+          "z": -3
+        }
+      ]
+    },
+    {
+      "id": "home-7",
+      "team": "home",
+      "number": 7,
+      "role": "outfield",
+      "position": {
+        "x": 18,
+        "y": 0,
+        "z": -12
+      },
+      "path": [
+        {
+          "time": 3,
+          "x": 34,
+          "z": -16
+        },
+        {
+          "time": 6,
+          "x": 44,
+          "z": -12
+        }
+      ]
+    },
+    {
+      "id": "home-11",
+      "team": "home",
+      "number": 11,
+      "role": "outfield",
+      "position": {
+        "x": 18,
+        "y": 0,
+        "z": 12
+      },
+      "path": [
+        {
+          "time": 2.5,
+          "x": 28,
+          "z": 14
+        },
+        {
+          "time": 6,
+          "x": 42,
+          "z": 8
+        }
+      ]
+    },
+    {
+      "id": "away-4",
+      "team": "away",
+      "number": 4,
+      "role": "outfield",
+      "position": {
+        "x": 32,
+        "y": 0,
+        "z": -5
+      },
+      "path": [
+        {
+          "time": 3,
+          "x": 30,
+          "z": -8
+        },
+        {
+          "time": 6,
+          "x": 38,
+          "z": -6
+        }
+      ]
+    },
+    {
+      "id": "away-5",
+      "team": "away",
+      "number": 5,
+      "role": "outfield",
+      "position": {
+        "x": 32,
+        "y": 0,
+        "z": 5
+      },
+      "path": [
+        {
+          "time": 3,
+          "x": 31,
+          "z": 4
+        },
+        {
+          "time": 6,
+          "x": 39,
+          "z": 3
+        }
+      ]
+    },
+    {
+      "id": "away-1",
+      "team": "away",
+      "number": 1,
+      "role": "goalkeeper",
+      "position": {
+        "x": 51,
+        "y": 0,
+        "z": 0
+      },
+      "path": [
+        {
+          "time": 4,
+          "x": 49,
+          "z": -1
+        },
+        {
+          "time": 6,
+          "x": 48.5,
+          "z": -1.5
+        }
+      ]
+    }
   ],
-  "ball": { "position": { "x": 21, "y": 0.11, "z": 0 }, "velocity": { "x": 0, "y": 0, "z": 0 } }
+  "ball": {
+    "position": {
+      "x": 21,
+      "y": 0.11,
+      "z": 0
+    },
+    "velocity": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    }
+  }
 }

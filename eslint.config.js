@@ -18,6 +18,7 @@ export default tseslint.config(
   {
     // El núcleo de simulación debe ser determinista: nada de reloj ni azar global.
     files: ['packages/simulation-core/src/**/*.ts'],
+    ignores: ['packages/simulation-core/src/**/*.test.ts'],
     rules: {
       'no-restricted-properties': [
         'error',
@@ -26,6 +27,18 @@ export default tseslint.config(
         { object: 'performance', property: 'now', message: 'El core no usa reloj de pared; usa ticks.' },
       ],
       'no-restricted-globals': ['error', 'window', 'document', 'requestAnimationFrame'],
+      // Sin renderizador, UI ni APIs de Node: solo módulos propios y los tipos compartidos.
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '^(?!\\./|@zgt/shared-types$)',
+              message: 'simulation-core solo importa módulos propios y @zgt/shared-types.',
+            },
+          ],
+        },
+      ],
     },
   },
 )

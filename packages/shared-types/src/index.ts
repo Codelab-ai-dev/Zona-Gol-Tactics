@@ -40,6 +40,22 @@ export interface PlayerState {
   readonly position: Vector3
 }
 
+/**
+ * Punto de paso de un movimiento guionizado. El jugador llega a (x, z) en `time` segundos
+ * desde el inicio, moviéndose en línea recta y a velocidad constante desde el punto anterior
+ * (el primero parte de su posición inicial). Tras el último, se queda quieto.
+ */
+export interface PathKeyframe {
+  readonly time: number
+  readonly x: number
+  readonly z: number
+}
+
+/** Jugador tal como se define en un escenario: estado inicial y, opcionalmente, su guion. */
+export interface ScenarioPlayer extends PlayerState {
+  readonly path?: readonly PathKeyframe[]
+}
+
 export interface BallState {
   readonly position: Vector3
   readonly velocity: Vector3
@@ -53,7 +69,8 @@ export interface Scenario {
   readonly name: string
   readonly pitch: PitchConfig
   readonly simulation: SimulationConfig
-  readonly players: readonly PlayerState[]
+  /** `path` es opcional y compatible hacia atrás: no cambia la versión del esquema. */
+  readonly players: readonly ScenarioPlayer[]
   readonly ball: BallState
 }
 

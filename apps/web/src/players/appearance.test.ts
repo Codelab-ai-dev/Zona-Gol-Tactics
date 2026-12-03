@@ -19,7 +19,7 @@ const pairs = Object.entries(shirts).flatMap(([a, ca], i, all) => all.slice(i + 
 
 const scene = loadTestScene()
 if (!scene.ok) throw new Error('la escena de prueba debe cargar')
-const players = scene.snapshot.players
+const players = scene.simulation.initial.players
 
 describe('equipos distinguibles', () => {
   it.each(VISIONS)('las cuatro camisetas se distinguen entre sí (visión %s)', (vision) => {
