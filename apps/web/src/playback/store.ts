@@ -1,0 +1,85 @@
+import {
+  advance,
+  applyCommand,
+  createPlayback,
+  isFinished,
+  renderSnapshot,
+  type Playback,
+  type PlaybackCommand,
+  type PlaybackStatus,
+  type Simulation,
+} from '@zgt/simulation-core'
+import type { WorldSnapshot } from '@zgt/shared-types'
+
+/** Lo que muestra el HUD; cambia como mucho una vez por tick. */
+export interface PlaybackView {
+  readonly status: PlaybackStatus
+  readonly tick: number
+  readonly endTick: number
+  readonly seconds: number
+  readonly endSeconds: number
+  readonly speed: number
+  readonly finished: boolean
+}
+
+/**
+ * Puente entre la UI y el núcleo. Las órdenes de la UI entran en una cola ordenada y se
+ * aplican al inicio del siguiente cuadro, antes de avanzar el tiempo: siempre entre ticks.
+ * El estado del núcleo nunca se modifica desde fuera; el renderizador solo lee snapshots.
+ */
+export class PlaybackStore {
+  #playback: Playback
+  #queue: PlaybackCommand[] = []
+  #view: PlaybackView
+  #listeners = new Set<() => void>()
+
+  constructor(simulation: Simulation) {
+    this.#playback = createPlayback(simulation)
+    this.#view = toView(this.#playback)
+  }
+
+  dispatch = (command: PlaybackCommand) => {
+    this.#queue.push(command)
+  }
+
+  /** Un cuadro: aplica las órdenes pendientes en orden y avanza el tiempo real transcurrido. */
+  frame(realSeconds: number) {
+    let p = this.#playback
+    for (const command of this.#queue.splice(0)) p = applyCommand(p, command)
+    p = advance(p, realSeconds)
+    if (p === this.#playback) return
+    this.#playback = p
+    const view = toView(p)
+    if (!sameView(view, this.#view)) {
+      this.#view = view
+      this.#listeners.forEach((l) => l())
+    }
+  }
+
+  /** Snapshot a dibujar en este cuadro (interpolado entre ticks mientras se reproduce). */
+  renderSnapshot(): WorldSnapshot {
+    return renderSnapshot(this.#playback)
+  }
+
+  getView = (): PlaybackView => this.#view
+
+  subscribe = (listener: () => void) => {
+    this.#listeners.add(listener)
+    return () => this.#listeners.delete(listener)
+  }
+}
+
+function toView(p: Playback): PlaybackView {
+  const { timestep, endTick } = p.simulation
+  return {
+    status: p.status,
+    tick: p.current.tick,
+    endTick,
+    seconds: p.current.tick * timestep,
+    endSeconds: endTick * timestep,
+    speed: p.speed,
+    finished: isFinished(p),
+  }
+}
+
+const sameView = (a: PlaybackView, b: PlaybackView) => a.status === b.status && a.tick === b.tick && a.speed === b.speed

@@ -1,5 +1,6 @@
 import type { PlayerState } from '@zgt/shared-types'
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, type Ref } from 'react'
+import type { Group } from 'three'
 import { badgeKey, BODY, playerAppearance } from './appearance.ts'
 import { createBadgeTexture } from './badge.ts'
 
@@ -11,8 +12,10 @@ const RING_Y = 0.02
 /**
  * Jugador hecho con primitivas: piernas, torso, cabeza, anillo de suelo y un distintivo
  * con el dorsal que siempre mira a la cámara y se dibuja por encima del resto.
+ * La posición inicial sale de `player`; durante la reproducción se actualiza por `ref`
+ * en cada cuadro, sin volver a renderizar el componente.
  */
-export function PlayerMesh({ player }: { player: PlayerState }) {
+export function PlayerMesh({ player, ref }: { player: PlayerState; ref?: Ref<Group> }) {
   const a = playerAppearance(player)
   const key = badgeKey(a)
   // La textura solo se regenera si cambia lo que muestra (equipo, rol o dorsal).
@@ -23,7 +26,7 @@ export function PlayerMesh({ player }: { player: PlayerState }) {
   const { x, y, z } = player.position
   const torsoLength = BODY.torsoTop - BODY.torsoBottom - 2 * BODY.torsoRadius
   return (
-    <group position={[x, y, z]} name={player.id} userData={{ id: player.id, label: a.label }}>
+    <group ref={ref ?? null} position={[x, y, z]} name={player.id} userData={{ id: player.id, label: a.label }}>
       {[-1, 1].map((side) => (
         <mesh key={side} position={[0, BODY.legLength / 2, (side * BODY.legSpacing) / 2]} castShadow>
           <cylinderGeometry args={[BODY.legRadius, BODY.legRadius, BODY.legLength, 10]} />

@@ -70,3 +70,43 @@ body {
   margin: 48px auto;
   padding: 0 16px;
 }
+
+.playback {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.playback .speed {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 6px;
+  font-size: 13px;
+  color: #94a3b8;
+}
+
+.playback select {
+  padding: 3px 6px;
+  border: 1px solid #334155;
+  border-radius: 6px;
+  background: #1e293b;
+  color: #e2e8f0;
+  font: inherit;
+  font-size: 13px;
+}
+
+.playback select:focus-visible {
+  outline: 2px solid #38bdf8;
+  outline-offset: 2px;
+}
+
+.clock {
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+}
+
+/* Ancho fijo: el texto cambia (Reproducir/Pausar/Repetir) sin mover el resto del HUD. */
+.playback .toggle {
+  min-width: 92px;
+}
