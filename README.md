@@ -9,4 +9,19 @@ A local, reproducible 3v2 scenario with pitch, players, ball, camera, scripted m
 
 See [requirements](docs/requirements.md), [architecture](docs/architecture.md), [roadmap](docs/roadmap.md), and [agent guidelines](CLAUDE.md). Development tasks are tracked in GitHub Issues.
 
-This bootstrap contains planning documents only; application implementation begins with ZGT-001.
+## Development
+Requirements: Node 22+ (see `.nvmrc`) and pnpm via Corepack (`corepack enable`). The pnpm version is pinned in `packageManager`.
+
+```sh
+pnpm install
+pnpm dev          # test scene at http://localhost:5173
+pnpm check        # lint, typecheck, tests, build and the Node smoke test
+```
+
+| Path | Contents |
+| --- | --- |
+| `apps/web` | React + Vite + React Three Fiber app |
+| `packages/simulation-core` | Pure TypeScript simulation core; no UI, browser or rendering dependencies |
+| `packages/shared-types` | Domain types shared by core and apps |
+
+Individual tasks: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm smoke:node` (runs the built core in plain Node).
