@@ -1,9 +1,8 @@
 import type { BallState } from '@zgt/shared-types'
+import { BALL_RADIUS } from '@zgt/simulation-core'
 import type { Ref } from 'react'
 import type { Mesh } from 'three'
 
-/** Balón talla 5: 68–70 cm de circunferencia, unos 11 cm de radio. */
-export const BALL_RADIUS = 0.11
 
 /** Balón como esfera primitiva; su posición es la del centro, como en el escenario. */
 export function BallMesh({ ball, ref }: { ball: BallState; ref?: Ref<Mesh> }) {

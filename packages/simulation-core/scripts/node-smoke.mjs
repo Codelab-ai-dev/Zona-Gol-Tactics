@@ -27,8 +27,9 @@ const first = playThrough(createPlayback(sim))
 const second = playThrough(applyCommand(first, { type: 'reset' }))
 const nine = first.current.players.find((p) => p.id === 'home-9')
 
-if (first.current.tick !== sim.endTick || first.status !== 'paused') fail('el guion no terminó', first.current.tick)
+if (first.status !== 'paused' || first.current.tick < sim.endTick) fail('el guion no terminó', first.current.tick)
 if (nine.position.x !== 36 || nine.position.z !== -3) fail('posición final inesperada', nine.position)
+if (first.current.score.home !== 1 || first.current.ball.inPlay) fail('la jugada debía terminar en gol', first.current.score)
 if (JSON.stringify(second.current) !== JSON.stringify(first.current)) fail('reset no reproduce lo mismo')
 
-console.log(`simulation-core OK en Node ${process.version}: guion de ${sim.endTick} ticks reproducido dos veces, ${first.current.players.length} jugadores`)
+console.log(`simulation-core OK en Node ${process.version}: jugada reproducida dos veces hasta el gol (tick ${first.current.tick}), ${first.current.events.length} eventos`)

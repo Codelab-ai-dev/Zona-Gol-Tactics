@@ -134,9 +134,12 @@ describe('reproducción: velocidad y fin del guion', () => {
     expect(p.accumulator).toBe(0)
   })
 
-  it('se detiene al terminar el guion y reproducir de nuevo empieza desde el principio', () => {
+  it('se detiene cuando acaba el guion y el balón queda quieto; reproducir de nuevo empieza desde el principio', () => {
     let p = frames(play(fresh()), 1000)
-    expect(p.current.tick).toBe(sim.endTick)
+    // El último pase (tiro) sale en endTick; la reproducción sigue hasta que el balón entra.
+    expect(p.current.tick).toBeGreaterThan(sim.endTick)
+    expect(p.current.ball.inPlay).toBe(false)
+    expect(p.current.score).toEqual({ home: 1, away: 0 })
     expect(p.status).toBe('paused')
     expect(isFinished(p)).toBe(true)
     p = advance(play(p), DT)

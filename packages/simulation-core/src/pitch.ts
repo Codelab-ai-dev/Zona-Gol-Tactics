@@ -28,3 +28,6 @@ export function pitchErrors(pitch: { length: unknown; width: unknown }): string[
   }
   return errors
 }
+
+/** Portería reglamentaria (IFAB, Regla 1), en metros: medidas interiores. */
+export const GOAL_SIZE = Object.freeze({ width: 7.32, height: 2.44 })

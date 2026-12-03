@@ -43,14 +43,15 @@ describe('PlaybackStore', () => {
     expect(store.getView()).toBe(view)
   })
 
-  it('muestra tiempo en segundos y el final del guion', () => {
+  it('reproduce la jugada hasta el gol: tiempo, marcador y último evento', () => {
     const store = make()
     store.dispatch({ type: 'setSpeed', speed: 4 })
     store.dispatch({ type: 'play' })
-    for (let i = 0; i < 200; i++) store.frame(DT)
-    expect(store.getView()).toMatchObject({ status: 'paused', tick: 360, finished: true, speed: 4 })
-    expect(store.getView().seconds).toBeCloseTo(6)
-    expect(store.getView().endSeconds).toBeCloseTo(6)
+    for (let i = 0; i < 300; i++) store.frame(DT)
+    const view = store.getView()
+    expect(view).toMatchObject({ status: 'paused', finished: true, speed: 4, score: { home: 1, away: 0 } })
+    expect(view.lastEvent).toMatchObject({ type: 'goal', team: 'home' })
+    expect(view.seconds).toBeCloseTo(view.tick / 60)
   })
 
   it('reset vuelve al tick 0 y el snapshot dibujado es el inicial', () => {
@@ -59,7 +60,7 @@ describe('PlaybackStore', () => {
     for (let i = 0; i < 30; i++) store.frame(DT)
     store.dispatch({ type: 'reset' })
     store.frame(DT)
-    expect(store.getView().tick).toBe(0)
+    expect(store.getView()).toMatchObject({ tick: 0, score: { home: 0, away: 0 }, lastEvent: null })
     expect(store.renderSnapshot()).toEqual(createSimulation(testScenario).initial)
   })
 })

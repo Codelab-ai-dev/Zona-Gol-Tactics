@@ -10,7 +10,7 @@ function player(id: string, team: PlayerState['team'], number: number, x: number
 
 /**
  * Escenario mínimo 3v2 + portero usado por tests y por el smoke test de Node, con una
- * jugada guionizada de 6 s. Debe coincidir con apps/web/src/scenarios/test-scene.json.
+ * jugada guionizada de 6 s que termina en gol. Debe coincidir con apps/web/src/scenarios/test-scene.json.
  */
 export const testScenario: Scenario = {
   schemaVersion: 1,
@@ -26,5 +26,22 @@ export const testScenario: Scenario = {
     player('away-5', 'away', 5, 32, 5, [[3, 31, 4], [6, 39, 3]]),
     player('away-1', 'away', 1, 51, 0, [[4, 49, -1], [6, 48.5, -1.5]]),
   ],
-  ball: { position: { x: 21, y: 0.11, z: 0 }, velocity: zero },
+  ball: { position: { x: 20.7, y: 0.11, z: 0 }, velocity: zero, owner: 'home-9' },
+  // 9 abre a la banda para 7, 7 centra al segundo palo para 11 y 11 remata.
+  passes: [
+    { time: 2.2, to: 'home-7', speed: 16 },
+    { time: 4.6, to: 'home-11', speed: 18 },
+    { time: 6.3, target: { x: 53.5, z: -2 }, speed: 24 },
+  ],
+}
+
+/** El mismo escenario sin balón con dueño ni pases: para pruebas que cambian la lista de jugadores. */
+export const scenarioWithoutBallScript: Scenario = {
+  schemaVersion: testScenario.schemaVersion,
+  id: testScenario.id,
+  name: testScenario.name,
+  pitch: testScenario.pitch,
+  simulation: testScenario.simulation,
+  players: testScenario.players,
+  ball: { position: testScenario.ball.position, velocity: zero },
 }

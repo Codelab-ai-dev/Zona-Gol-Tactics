@@ -57,9 +57,44 @@ export interface ScenarioPlayer extends PlayerState {
 }
 
 export interface BallState {
+  /** Centro del balón. Rueda por el suelo: `y` se mantiene (no hay balones aéreos en v0.1). */
+  readonly position: Vector3
+  /** m/s. */
+  readonly velocity: Vector3
+  /** Jugador que lo conduce; mientras tanto el balón va pegado delante de él. */
+  readonly owner: EntityId | null
+  /** Destinatario del último pase: lo controla al pasar a su alcance. */
+  readonly receiver: EntityId | null
+  /** Falso tras un gol o al salir del campo: el balón se queda quieto y se ignoran los pases. */
+  readonly inPlay: boolean
+}
+
+/** Balón tal como se define en un escenario. */
+export interface ScenarioBall {
   readonly position: Vector3
   readonly velocity: Vector3
+  /** Jugador que tiene el balón al empezar. */
+  readonly owner?: EntityId
 }
+
+/**
+ * Pase o tiro guionizado: en `time` segundos el balón sale desde donde esté, a `speed` m/s,
+ * hacia un jugador (`to`, con el pase adelantado a donde estará) o hacia un punto (`target`).
+ * Exactamente uno de los dos.
+ */
+export interface ScriptedPass {
+  readonly time: number
+  readonly speed: number
+  readonly to?: EntityId
+  readonly target?: { readonly x: number; readonly z: number }
+}
+
+export type SimulationEvent =
+  | { readonly type: 'pass'; readonly tick: number; readonly from: EntityId | null; readonly to: EntityId | null }
+  | { readonly type: 'reception'; readonly tick: number; readonly player: EntityId }
+  /** `team` es el equipo que marca. El local ataca hacia +X y el visitante hacia -X. */
+  | { readonly type: 'goal'; readonly tick: number; readonly team: TeamId }
+  | { readonly type: 'out'; readonly tick: number; readonly line: 'touch' | 'goal' }
 
 export const SCENARIO_SCHEMA_VERSION = 1
 
@@ -69,10 +104,13 @@ export interface Scenario {
   readonly name: string
   readonly pitch: PitchConfig
   readonly simulation: SimulationConfig
-  /** `path` es opcional y compatible hacia atrás: no cambia la versión del esquema. */
+  /** `path`, `ball.owner` y `passes` son opcionales y compatibles hacia atrás: no cambian la versión del esquema. */
   readonly players: readonly ScenarioPlayer[]
-  readonly ball: BallState
+  readonly ball: ScenarioBall
+  readonly passes?: readonly ScriptedPass[]
 }
+
+export type Score = Readonly<Record<TeamId, number>>
 
 /** Estado inmutable del mundo en un tick; es lo único que ve el renderizador. */
 export interface WorldSnapshot {
@@ -80,4 +118,7 @@ export interface WorldSnapshot {
   readonly pitch: PitchConfig
   readonly players: readonly PlayerState[]
   readonly ball: BallState
+  readonly score: Score
+  /** Todos los eventos desde el tick 0, en orden. Solo cambia de referencia cuando hay uno nuevo. */
+  readonly events: readonly SimulationEvent[]
 }
