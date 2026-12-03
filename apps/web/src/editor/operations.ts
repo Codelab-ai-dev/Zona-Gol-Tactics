@@ -1,4 +1,4 @@
-import type { EntityId, PathKeyframe, Scenario, ScenarioPlayer, ScriptedPass } from '@zgt/shared-types'
+import type { EntityId, PathKeyframe, PlayerController, Scenario, ScenarioPlayer, ScriptedPass } from '@zgt/shared-types'
 import { PATH_MARGIN } from '@zgt/simulation-core'
 
 /**
@@ -126,4 +126,15 @@ export function setPass(s: Scenario, index: number, patch: { time?: number; spee
 export function removePass(s: Scenario, index: number): Scenario {
   if (!s.passes?.[index]) return s
   return setPasses(s, s.passes.filter((_, i) => i !== index))
+}
+
+/**
+ * Cambia quién mueve al jugador. Un agente decide solo, así que pierde su ruta (deshacer la
+ * recupera); volver al guion lo deja sin ruta, quieto en su posición inicial.
+ */
+export function setController(s: Scenario, id: EntityId, controller: PlayerController): Scenario {
+  return mapPlayer(s, id, (p) => {
+    const base = without(without(p, 'path'), 'controller')
+    return controller === 'agent' ? { ...base, controller } : p.controller === 'agent' ? base : p
+  })
 }

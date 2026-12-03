@@ -18,6 +18,11 @@ Units: meters and seconds. The pitch is centered at the origin. X runs along the
       "id": "home-9", "team": "home", "number": 9, "role": "outfield",
       "position": { "x": 20, "y": 0, "z": 0 },
       "path": [ { "time": 2, "x": 24, "z": -2 } ]      // optional
+    },
+    {
+      "id": "away-4", "team": "away", "number": 4, "role": "outfield",
+      "position": { "x": 32, "y": 0, "z": -5 },
+      "controller": "agent"                             // optional: "script" (default) or "agent"; an agent has no path
     }
   ],
   "ball": {
@@ -41,6 +46,6 @@ Imports never partially apply. The current scenario stays as it is, and the user
 
 ## Versioning policy
 - `schemaVersion` is an integer. This app reads and writes version 1.
-- **Additive, optional fields** keep the version. This is how `path`, `ball.owner` and `passes` were added. Older files still load.
+- **Additive, optional fields** keep the version. This is how `path`, `ball.owner`, `passes` and `players[].controller` were added. Older files still load.
 - **Breaking changes**, meaning a renamed, removed or reinterpreted field or a new required field, increase the version. They ship with a pure migration in `simulation-core` from each older version, and with tests that load files of every supported version.
 - A file with a **newer** version than the app supports is rejected with an explicit message: "el archivo usa la versión N, más nueva que la que admite esta aplicación". The app never guesses at fields it does not know.

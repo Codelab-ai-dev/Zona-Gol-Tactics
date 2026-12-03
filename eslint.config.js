@@ -17,8 +17,8 @@ export default tseslint.config(
   },
   {
     // El núcleo de simulación debe ser determinista: nada de reloj ni azar global.
-    files: ['packages/simulation-core/src/**/*.ts'],
-    ignores: ['packages/simulation-core/src/**/*.test.ts'],
+    files: ['packages/simulation-core/src/**/*.ts', 'packages/player-ai/src/**/*.ts'],
+    ignores: ['packages/*/src/**/*.test.ts'],
     rules: {
       'no-restricted-properties': [
         'error',
@@ -27,6 +27,12 @@ export default tseslint.config(
         { object: 'performance', property: 'now', message: 'El core no usa reloj de pared; usa ticks.' },
       ],
       'no-restricted-globals': ['error', 'window', 'document', 'requestAnimationFrame'],
+    },
+  },
+  {
+    files: ['packages/simulation-core/src/**/*.ts'],
+    ignores: ['packages/simulation-core/src/**/*.test.ts'],
+    rules: {
       // Sin renderizador, UI ni APIs de Node: solo módulos propios y los tipos compartidos.
       'no-restricted-imports': [
         'error',
@@ -35,6 +41,24 @@ export default tseslint.config(
             {
               regex: '^(?!\\./|@zgt/shared-types$)',
               message: 'simulation-core solo importa módulos propios y @zgt/shared-types.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // La IA de jugadores es tan pura como el núcleo: decide sobre snapshots, sin reloj ni azar global.
+    files: ['packages/player-ai/src/**/*.ts'],
+    ignores: ['packages/player-ai/src/**/*.test.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '^(?!\\./|@zgt/shared-types$|@zgt/simulation-core$)',
+              message: 'player-ai solo importa módulos propios, @zgt/shared-types y @zgt/simulation-core.',
             },
           ],
         },

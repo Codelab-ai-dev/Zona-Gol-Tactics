@@ -9,7 +9,7 @@ import {
   type PlaybackStatus,
   type Simulation,
 } from '@zgt/simulation-core'
-import type { Score, SimulationEvent, WorldSnapshot } from '@zgt/shared-types'
+import type { AgentState, Score, SimulationEvent, WorldSnapshot } from '@zgt/shared-types'
 
 /** Lo que muestra el HUD; cambia como mucho una vez por tick. */
 export interface PlaybackView {
@@ -21,6 +21,8 @@ export interface PlaybackView {
   readonly score: Score
   /** Último evento de la simulación (pase, control, gol, fuera), o null. */
   readonly lastEvent: SimulationEvent | null
+  /** Decisión vigente de cada agente (vacío si el escenario no tiene). */
+  readonly agents: readonly AgentState[]
 }
 
 /**
@@ -91,7 +93,7 @@ export class PlaybackStore {
 }
 
 function toView(p: Playback): PlaybackView {
-  const { events, score, tick } = p.current
+  const { agents, events, score, tick } = p.current
   return {
     status: p.status,
     tick,
@@ -100,8 +102,9 @@ function toView(p: Playback): PlaybackView {
     finished: isFinished(p),
     score,
     lastEvent: events[events.length - 1] ?? null,
+    agents,
   }
 }
 
-// Marcador y eventos solo cambian en un tick nuevo o con reset (que también cambia el tick).
+// Marcador, eventos y agentes solo cambian en un tick nuevo o con reset (que también cambia el tick).
 const sameView = (a: PlaybackView, b: PlaybackView) => a.status === b.status && a.tick === b.tick && a.speed === b.speed

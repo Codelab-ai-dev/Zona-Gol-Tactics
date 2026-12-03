@@ -11,6 +11,8 @@ export function normalizeScenario(s: Scenario): Scenario {
   const players = s.players.map((p): ScenarioPlayer => {
     const base = { id: p.id, team: p.team, number: p.number, role: p.role, position: vec(p.position) }
     const path = p.path?.map((k): PathKeyframe => Object.freeze({ time: k.time, x: k.x, z: k.z }))
+    // "script" es el valor por defecto: solo se escribe "agent".
+    if (p.controller === 'agent') return Object.freeze({ ...base, controller: 'agent' as const })
     return Object.freeze(path?.length ? { ...base, path: Object.freeze(path) } : base)
   })
   const ball = Object.freeze({

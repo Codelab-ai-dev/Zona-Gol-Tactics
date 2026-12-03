@@ -32,13 +32,23 @@ export interface SimulationConfig {
   readonly seed: number
 }
 
-export interface PlayerState {
+/** Identidad y posición de un jugador: lo común a escenario y snapshot. */
+export interface PlayerBase {
   readonly id: EntityId
   readonly team: TeamId
   readonly number: number
   readonly role: PlayerRole
   readonly position: Vector3
 }
+
+/** Jugador en un snapshot. */
+export interface PlayerState extends PlayerBase {
+  /** m/s en el suelo; derivada del guion o integrada por el núcleo para los agentes. */
+  readonly velocity: Vector3
+}
+
+/** Quién mueve al jugador: su guion (por defecto) o un agente autónomo. */
+export type PlayerController = 'script' | 'agent'
 
 /**
  * Punto de paso de un movimiento guionizado. El jugador llega a (x, z) en `time` segundos
@@ -51,9 +61,39 @@ export interface PathKeyframe {
   readonly z: number
 }
 
-/** Jugador tal como se define en un escenario: estado inicial y, opcionalmente, su guion. */
-export interface ScenarioPlayer extends PlayerState {
+/** Jugador tal como se define en un escenario: estado inicial y, opcionalmente, su guion o su agente. */
+export interface ScenarioPlayer extends PlayerBase {
   readonly path?: readonly PathKeyframe[]
+  /** Por defecto "script". Un agente no puede tener `path`. */
+  readonly controller?: PlayerController
+}
+
+/** Acción que un agente está ejecutando (decidida por utilidad a 10 Hz). */
+export type AgentAction =
+  | 'idle'
+  | 'hold'
+  | 'dribble'
+  | 'pass'
+  | 'shoot'
+  | 'support'
+  | 'press'
+  | 'mark'
+  | 'cover'
+  | 'chase'
+  | 'guard'
+
+/** Memoria de un agente: su decisión vigente. Va en el snapshot, así que el replay la reproduce. */
+export interface AgentState {
+  readonly id: EntityId
+  readonly action: AgentAction
+  /** Jugador al que se refiere la acción (receptor, rival marcado o presionado), si lo hay. */
+  readonly targetPlayer: EntityId | null
+  /** Punto al que se dirige, si lo hay. */
+  readonly targetPoint: { readonly x: number; readonly z: number } | null
+  /** Utilidad con la que se eligió (0–1). */
+  readonly utility: number
+  /** Tick de la decisión; -1 antes de la primera. */
+  readonly decidedAt: number
 }
 
 export interface BallState {
@@ -65,6 +105,8 @@ export interface BallState {
   readonly owner: EntityId | null
   /** Destinatario del último pase: lo controla al pasar a su alcance. */
   readonly receiver: EntityId | null
+  /** Último jugador que lo tocó (pase, control o robo) y cuándo. */
+  readonly lastTouch: { readonly player: EntityId; readonly tick: number } | null
   /** Falso tras un gol o al salir del campo: el balón se queda quieto y se ignoran los pases. */
   readonly inPlay: boolean
 }
@@ -92,6 +134,10 @@ export interface ScriptedPass {
 export type SimulationEvent =
   | { readonly type: 'pass'; readonly tick: number; readonly from: EntityId | null; readonly to: EntityId | null }
   | { readonly type: 'reception'; readonly tick: number; readonly player: EntityId }
+  /** Un agente se queda con un balón que iba dirigido a otro jugador. */
+  | { readonly type: 'interception'; readonly tick: number; readonly player: EntityId }
+  /** Un agente le quita el balón a quien lo conducía. */
+  | { readonly type: 'tackle'; readonly tick: number; readonly player: EntityId; readonly from: EntityId }
   /** `team` es el equipo que marca. El local ataca hacia +X y el visitante hacia -X. */
   | { readonly type: 'goal'; readonly tick: number; readonly team: TeamId }
   | { readonly type: 'out'; readonly tick: number; readonly line: 'touch' | 'goal' }
@@ -121,4 +167,6 @@ export interface WorldSnapshot {
   readonly score: Score
   /** Todos los eventos desde el tick 0, en orden. Solo cambia de referencia cuando hay uno nuevo. */
   readonly events: readonly SimulationEvent[]
+  /** Decisión vigente de cada jugador con `controller: "agent"`, en el orden de `players`. */
+  readonly agents: readonly AgentState[]
 }

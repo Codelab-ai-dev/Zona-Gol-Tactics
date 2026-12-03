@@ -45,3 +45,19 @@ export const scenarioWithoutBallScript: Scenario = {
   players: testScenario.players,
   ball: { position: testScenario.ball.position, velocity: zero },
 }
+
+const agent = (p: ScenarioPlayer): ScenarioPlayer => ({ id: p.id, team: p.team, number: p.number, role: p.role, position: p.position, controller: 'agent' })
+
+/**
+ * El mismo 3v2 sin guion: todos los jugadores son agentes y deciden por sí mismos.
+ * Debe coincidir con apps/web/src/scenarios/ai-3v2.json.
+ */
+export const aiScenario: Scenario = {
+  schemaVersion: testScenario.schemaVersion,
+  id: 'ai-3v2',
+  name: '3v2 con IA',
+  pitch: testScenario.pitch,
+  simulation: testScenario.simulation,
+  players: testScenario.players.map(agent),
+  ball: { position: testScenario.ball.position, velocity: zero, owner: 'home-9' },
+}

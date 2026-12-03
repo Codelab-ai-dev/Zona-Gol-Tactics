@@ -11,6 +11,7 @@ import {
   removeKeyframe,
   removePass,
   setBallOwner,
+  setController,
   setKeyframe,
   setPass,
 } from './operations.ts'
@@ -102,6 +103,23 @@ export function EditorPanel({ scenario, errors, selected, onSelect, edit, canUnd
         {player ? (
           <div className="player-detail">
             <h4>{playerAppearance(player).label}</h4>
+            <div className="field">
+              <label htmlFor="ed-controller">Lo mueve</label>
+              <select
+                id="ed-controller"
+                value={player.controller ?? 'script'}
+                onChange={(e) => edit((s) => setController(s, player.id, e.target.value === 'agent' ? 'agent' : 'script'))}
+                aria-describedby="ed-controller-hint"
+              >
+                <option value="script">Su guion (ruta)</option>
+                <option value="agent">La IA</option>
+              </select>
+              <p id="ed-controller-hint" className="field__hint">
+                {player.controller === 'agent'
+                  ? 'Decide solo: percibe la jugada, elige qué hacer y se mueve. No tiene ruta.'
+                  : 'Sigue la ruta de abajo y los pases programados.'}
+              </p>
+            </div>
             <fieldset>
               <legend>Posición inicial</legend>
               <div className="field-row">
@@ -121,6 +139,7 @@ export function EditorPanel({ scenario, errors, selected, onSelect, edit, canUnd
               </div>
             </fieldset>
 
+            {player.controller === 'agent' ? null : (
             <fieldset>
               <legend>Ruta</legend>
               {player.path?.length ? (
@@ -179,6 +198,7 @@ export function EditorPanel({ scenario, errors, selected, onSelect, edit, canUnd
                 Añadir punto
               </button>
             </fieldset>
+            )}
           </div>
         ) : (
           <p className="empty">Elige un jugador para editar su posición y su ruta.</p>

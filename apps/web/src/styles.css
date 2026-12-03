@@ -122,6 +122,65 @@ body {
   color: #fbbf24;
 }
 
+/* Acción vigente de cada agente: dos columnas compactas bajo el marcador. */
+.agents {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 12px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  color: #cbd5e1;
+}
+
+.agents li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.agents .chip__badge {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  font-size: 11px;
+  /* Contorno claro: el distintivo del portero visitante es oscuro, como el panel. */
+  box-shadow: 0 0 0 1px rgba(248, 250, 252, 0.7);
+}
+
+.agents .chip--diamond .chip__badge,
+.agents li.chip--diamond .chip__badge {
+  width: 16px;
+  height: 16px;
+  margin: 2px;
+}
+
+.scene-picker {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: #94a3b8;
+}
+
+.scene-picker select {
+  padding: 3px 6px;
+  border: 1px solid #334155;
+  border-radius: 6px;
+  background: #1e293b;
+  color: #e2e8f0;
+  font: inherit;
+  font-size: 13px;
+}
+
+.scene-picker select:focus-visible {
+  outline: 2px solid #38bdf8;
+  outline-offset: 2px;
+}
+
 /* ---------- Tokens compartidos por HUD y editor ---------- */
 :root {
   --panel-bg: rgba(15, 23, 42, 0.88);
@@ -366,6 +425,12 @@ body {
 
 .row-error {
   margin: var(--space-1) 0 0;
+}
+
+.field__hint {
+  margin: 0 0 var(--space-2);
+  color: var(--text-muted);
+  font-size: 12px;
 }
 
 .field-row {

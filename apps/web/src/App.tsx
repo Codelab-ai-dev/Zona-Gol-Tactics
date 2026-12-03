@@ -1,10 +1,10 @@
 import type { EntityId, Scenario } from '@zgt/shared-types'
-import { createSimulation, validateScenario } from '@zgt/simulation-core'
+import { validateScenario } from '@zgt/simulation-core'
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ChangeEvent } from 'react'
 import { EditorPanel } from './editor/EditorPanel.tsx'
 import { downloadScenario, readScenarioFile, scenarioFileName } from './editor/files.ts'
 import { createHistory, historyReducer, type History, type HistoryAction } from './editor/history.ts'
-import { loadTestScene } from './loadScenario.ts'
+import { loadScene, loadTestScene, SCENES, simulate } from './loadScenario.ts'
 import type { CameraPreset } from './pitch/camera.ts'
 import { PlaybackControls } from './playback/PlaybackControls.tsx'
 import { PlaybackStore } from './playback/store.ts'
@@ -75,7 +75,7 @@ function Studio({ initial, store }: { initial: Scenario; store: PlaybackStore })
   const finishEditing = useCallback(() => {
     if (!validation.ok) return
     if (loaded.current !== draft) {
-      store.load(createSimulation(validation.scenario))
+      store.load(simulate(validation.scenario))
       loaded.current = draft
     }
     setMode('play')
@@ -92,12 +92,29 @@ function Studio({ initial, store }: { initial: Scenario; store: PlaybackStore })
       setNotice({ kind: 'error', title: `No se pudo importar «${file.name}». El escenario actual no ha cambiado.`, errors: result.errors })
       return
     }
-    edit(() => result.scenario)
-    if (mode === 'play') {
-      store.load(createSimulation(result.scenario))
-      loaded.current = result.scenario
-    }
+    replaceScenario(result.scenario)
     setNotice({ kind: 'ok', text: `Importado «${result.scenario.name}»` })
+  }
+
+  /** Sustituye el escenario (importado o elegido): se puede deshacer en el editor. */
+  const replaceScenario = (scenario: Scenario) => {
+    edit(() => scenario)
+    if (mode === 'play') {
+      store.load(simulate(scenario))
+      loaded.current = scenario
+    }
+  }
+
+  const onPickScene = (id: string) => {
+    const scene = SCENES.find((s) => s.id === id)
+    if (!scene) return
+    const result = loadScene(scene.data)
+    if (!result.ok) {
+      setNotice({ kind: 'error', title: `No se pudo cargar la escena «${scene.label}».`, errors: result.errors })
+      return
+    }
+    replaceScenario(result.scenario)
+    setNotice(null)
   }
 
   const onExport = () => {
@@ -152,6 +169,22 @@ function Studio({ initial, store }: { initial: Scenario; store: PlaybackStore })
         <span>
           {draft.name} · {pitch.length} × {pitch.width} m
         </span>
+
+        <div className="scene-picker">
+          <label htmlFor="scene-picker">Escena</label>
+          <select id="scene-picker" value={SCENES.some((s) => s.id === draft.id) ? draft.id : ''} onChange={(e) => onPickScene(e.target.value)}>
+            {SCENES.some((s) => s.id === draft.id) ? null : (
+              <option value="" disabled>
+                {draft.name}
+              </option>
+            )}
+            {SCENES.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.label}
+              </option>
+            ))}
+          </select>
+        </div>
 
         <div className="view-buttons" role="group" aria-label="Modo">
           <button type="button" aria-pressed={mode === 'play'} onClick={finishEditing} disabled={mode === 'edit' && !validation.ok} title="Reproducir la jugada (E)">
