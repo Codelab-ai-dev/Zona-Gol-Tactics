@@ -1,4 +1,5 @@
 import type { PlayerState, Scenario } from '@zgt/shared-types'
+import { DEFAULT_PITCH } from './pitch.ts'
 
 const zero = { x: 0, y: 0, z: 0 }
 
@@ -11,7 +12,7 @@ export const testScenario: Scenario = {
   schemaVersion: 1,
   id: 'test-3v2',
   name: 'Escena de prueba 3v2',
-  pitch: { length: 105, width: 68 },
+  pitch: DEFAULT_PITCH,
   simulation: { timestep: 1 / 60, seed: 42 },
   players: [
     player('home-9', 'home', 9, 20, 0),
