@@ -1,6 +1,9 @@
 import { SCENARIO_SCHEMA_VERSION, type Scenario } from '@zgt/shared-types'
 import { pitchErrors } from './pitch.ts'
 
+export const MIN_SHIRT_NUMBER = 1
+export const MAX_SHIRT_NUMBER = 99
+
 export type ValidationResult = { ok: true; scenario: Scenario } | { ok: false; errors: string[] }
 
 type Obj = Record<string, unknown>
@@ -41,6 +44,8 @@ export function validateScenario(input: unknown): ValidationResult {
     errors.push('players: lista requerida')
   } else {
     const ids = new Set<string>()
+    // Dorsal único por equipo: junto con el id, identifica al jugador de forma estable en la UI.
+    const numbers = new Set<string>()
     players.forEach((p: unknown, i) => {
       const path = `players[${i}]`
       if (!isObj(p)) return errors.push(`${path}: objeto requerido`)
@@ -49,7 +54,13 @@ export function validateScenario(input: unknown): ValidationResult {
       else ids.add(p.id)
       if (p.team !== 'home' && p.team !== 'away') errors.push(`${path}.team: "home" o "away"`)
       if (p.role !== 'goalkeeper' && p.role !== 'outfield') errors.push(`${path}.role: "goalkeeper" u "outfield"`)
-      if (!Number.isInteger(p.number) || (p.number as number) < 0) errors.push(`${path}.number: entero no negativo`)
+      if (!Number.isInteger(p.number) || (p.number as number) < MIN_SHIRT_NUMBER || (p.number as number) > MAX_SHIRT_NUMBER) {
+        errors.push(`${path}.number: entero entre ${MIN_SHIRT_NUMBER} y ${MAX_SHIRT_NUMBER}`)
+      } else if (p.team === 'home' || p.team === 'away') {
+        const key = `${p.team}:${p.number}`
+        if (numbers.has(key)) errors.push(`${path}.number: el dorsal ${p.number} está repetido en "${p.team}"`)
+        else numbers.add(key)
+      }
       checkVector(p.position, `${path}.position`, errors)
     })
   }
