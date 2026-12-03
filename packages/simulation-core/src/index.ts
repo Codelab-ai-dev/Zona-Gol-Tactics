@@ -1,3 +1,4 @@
+export { DEFAULT_PITCH, PITCH_LIMITS, pitchErrors } from './pitch.ts'
 export { createRng, type Rng } from './rng.ts'
 export { DEFAULT_TIMESTEP, secondsToTicks, ticksToSeconds } from './time.ts'
 export { validateScenario, type ValidationResult } from './validation.ts'
