@@ -14,7 +14,7 @@ Requirements: Node 22+ (see `.nvmrc`) and pnpm via Corepack (`corepack enable`).
 
 ```sh
 pnpm install
-pnpm dev          # test scene at http://localhost:5173
+pnpm dev          # test scene at http://localhost:5173 (keys 1/2: oblique/top-down view)
 pnpm check        # lint, typecheck, tests, build and the Node smoke test
 ```
 

@@ -1,4 +1,5 @@
 import { SCENARIO_SCHEMA_VERSION, type Scenario } from '@zgt/shared-types'
+import { pitchErrors } from './pitch.ts'
 
 export type ValidationResult = { ok: true; scenario: Scenario } | { ok: false; errors: string[] }
 
@@ -27,9 +28,8 @@ export function validateScenario(input: unknown): ValidationResult {
   if (typeof input.name !== 'string') errors.push('name: texto requerido')
 
   const { pitch, simulation, players, ball } = input
-  if (!isObj(pitch) || !isFiniteNum(pitch.length) || !isFiniteNum(pitch.width) || pitch.length <= 0 || pitch.width <= 0) {
-    errors.push('pitch: length y width deben ser números positivos')
-  }
+  if (!isObj(pitch)) errors.push('pitch: objeto requerido')
+  else errors.push(...pitchErrors({ length: pitch.length, width: pitch.width }))
   if (!isObj(simulation) || !isFiniteNum(simulation.timestep) || simulation.timestep <= 0) {
     errors.push('simulation.timestep: número positivo requerido')
   }

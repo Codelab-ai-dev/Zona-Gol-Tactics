@@ -1,38 +1,38 @@
-import { Line, OrbitControls } from '@react-three/drei'
 import { Canvas } from '@react-three/fiber'
 import type { TeamId, WorldSnapshot } from '@zgt/shared-types'
+import type { CameraPreset } from './pitch/camera.ts'
+import { CameraRig } from './pitch/CameraRig.tsx'
+import { goals } from './pitch/geometry.ts'
+import { GoalMesh } from './pitch/GoalMesh.tsx'
+import { Lights } from './pitch/Lights.tsx'
+import { PitchMesh } from './pitch/PitchMesh.tsx'
 
 const TEAM_COLORS: Record<TeamId, string> = { home: '#2563eb', away: '#dc2626' }
 const GOALKEEPER_COLOR = '#facc15'
 const PLAYER_HEIGHT = 1.8
 const PLAYER_RADIUS = 0.35
 const BALL_RADIUS = 0.11
-const LINE_Y = 0.01
 
-function outline(length: number, width: number): [number, number, number][] {
-  const [x, z] = [length / 2, width / 2]
-  return [[-x, LINE_Y, -z], [x, LINE_Y, -z], [x, LINE_Y, z], [-x, LINE_Y, z], [-x, LINE_Y, -z]]
+interface Props {
+  snapshot: WorldSnapshot
+  cameraPreset: CameraPreset
+  cameraRequest: number
 }
 
 /**
- * Escena mínima de ZGT-001 para comprobar el stack (React + Three.js + core).
- * La cancha con marcas reglamentarias y los modelos de jugador llegan en ZGT-002 y ZGT-003.
+ * Escena de prueba: cancha reglamentaria (ZGT-002) con las entidades del snapshot.
+ * Los modelos de jugador llegan en ZGT-003.
  */
-export function TestScene({ snapshot }: { snapshot: WorldSnapshot }) {
-  const { length, width } = snapshot.pitch
+export function TestScene({ snapshot, cameraPreset, cameraRequest }: Props) {
+  const { pitch } = snapshot
   return (
-    <Canvas shadows camera={{ position: [0, 55, 65], fov: 45, near: 0.1, far: 500 }}>
+    <Canvas shadows camera={{ fov: 45, near: 1, far: 600 }}>
       <color attach="background" args={['#0b1220']} />
-      <hemisphereLight args={['#ffffff', '#1e293b', 0.8]} />
-      <directionalLight position={[30, 60, 20]} intensity={1.6} castShadow />
-
-      <mesh rotation-x={-Math.PI / 2} receiveShadow>
-        <planeGeometry args={[length, width]} />
-        <meshStandardMaterial color="#1f8a3e" />
-      </mesh>
-      {/* Contorno y línea media provisionales, ligeramente sobre el césped para evitar z-fighting. */}
-      <Line points={outline(length, width)} color="#ffffff" lineWidth={1.5} />
-      <Line points={[[0, LINE_Y, -width / 2], [0, LINE_Y, width / 2]]} color="#ffffff" lineWidth={1.5} />
+      <Lights pitch={pitch} />
+      <PitchMesh pitch={pitch} />
+      {goals(pitch).map((g) => (
+        <GoalMesh key={g.side} goal={g} />
+      ))}
 
       {snapshot.players.map((p) => (
         <mesh key={p.id} position={[p.position.x, p.position.y + PLAYER_HEIGHT / 2, p.position.z]} castShadow>
@@ -46,7 +46,7 @@ export function TestScene({ snapshot }: { snapshot: WorldSnapshot }) {
         <meshStandardMaterial color="#ffffff" />
       </mesh>
 
-      <OrbitControls makeDefault target={[0, 0, 0]} maxPolarAngle={Math.PI / 2 - 0.05} />
+      <CameraRig pitch={pitch} preset={cameraPreset} request={cameraRequest} />
     </Canvas>
   )
 }
