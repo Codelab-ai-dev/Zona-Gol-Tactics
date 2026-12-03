@@ -1,0 +1,87 @@
+import { describe, expect, it } from 'vitest'
+import { testScenario } from './fixtures.ts'
+import { createInitialSnapshot, createRng, secondsToTicks, step, ticksToSeconds, validateScenario } from './index.ts'
+
+describe('createRng', () => {
+  it('reproduce la misma secuencia con la misma semilla', () => {
+    const a = createRng(7)
+    const b = createRng(7)
+    const seqA = Array.from({ length: 100 }, () => a.next())
+    expect(Array.from({ length: 100 }, () => b.next())).toEqual(seqA)
+    expect(seqA.every((n) => n >= 0 && n < 1)).toBe(true)
+  })
+
+  it('cambia la secuencia con otra semilla', () => {
+    expect(createRng(1).next()).not.toBe(createRng(2).next())
+  })
+})
+
+describe('tiempo', () => {
+  it('convierte ticks y segundos con el paso de 1/60', () => {
+    expect(ticksToSeconds(60)).toBeCloseTo(1)
+    expect(secondsToTicks(2.5)).toBe(150)
+    expect(secondsToTicks(ticksToSeconds(12345))).toBe(12345)
+  })
+})
+
+describe('validateScenario', () => {
+  it('acepta el escenario de prueba', () => {
+    expect(validateScenario(testScenario)).toEqual({ ok: true, scenario: testScenario })
+  })
+
+  it('rechaza lo que no es un objeto', () => {
+    expect(validateScenario(null).ok).toBe(false)
+    expect(validateScenario([]).ok).toBe(false)
+  })
+
+  it('reporta todos los errores juntos', () => {
+    const bad = {
+      ...testScenario,
+      schemaVersion: 2,
+      pitch: { length: -1, width: 68 },
+      players: [testScenario.players[0], testScenario.players[0], { ...testScenario.players[1], team: 'x' }],
+      ball: { position: { x: Number.NaN, y: 0, z: 0 }, velocity: { x: 0, y: 0, z: 0 } },
+    }
+    const result = validateScenario(bad)
+    expect(result.ok).toBe(false)
+    if (result.ok) return
+    expect(result.errors).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining('schemaVersion'),
+        expect.stringContaining('pitch'),
+        expect.stringContaining('repetido'),
+        expect.stringContaining('players[2].team'),
+        expect.stringContaining('ball.position'),
+      ]),
+    )
+  })
+
+  it('rechaza un JSON sin semilla entera', () => {
+    const result = validateScenario({ ...testScenario, simulation: { timestep: 1 / 60, seed: 1.5 } })
+    expect(result.ok).toBe(false)
+  })
+})
+
+describe('snapshots', () => {
+  it('parte del tick 0 sin compartir referencias con el escenario', () => {
+    const s = createInitialSnapshot(testScenario)
+    expect(s.tick).toBe(0)
+    expect(s.players).toEqual(testScenario.players)
+    expect(s.players).not.toBe(testScenario.players)
+    expect(Object.isFrozen(s.players[0]?.position)).toBe(true)
+  })
+
+  it('step avanza un tick y no muta el snapshot anterior', () => {
+    const s0 = createInitialSnapshot(testScenario)
+    const s1 = step(s0)
+    expect(s1.tick).toBe(1)
+    expect(s0.tick).toBe(0)
+  })
+
+  it('reset: volver a crear el snapshot inicial da el mismo estado', () => {
+    let s = createInitialSnapshot(testScenario)
+    for (let i = 0; i < 120; i++) s = step(s)
+    expect(createInitialSnapshot(testScenario)).toEqual(createInitialSnapshot(testScenario))
+    expect(s.tick).toBe(120)
+  })
+})
