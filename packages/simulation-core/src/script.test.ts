@@ -1,6 +1,6 @@
 import type { Scenario } from '@zgt/shared-types'
 import { describe, expect, it } from 'vitest'
-import { testScenario } from './fixtures.ts'
+import { scenarioWithoutBallScript, testScenario } from './fixtures.ts'
 import { compileTracks, createSimulation, interpolateSnapshots, scriptEndTick, step, trackPosition, validateScenario } from './index.ts'
 
 const run = (scenario: Scenario, ticks: number) => {
@@ -38,7 +38,7 @@ describe('guiones', () => {
   })
 
   it('sin guion nada se mueve y el objeto del jugador se reutiliza', () => {
-    const still: Scenario = { ...testScenario, players: testScenario.players.map((p) => ({ id: p.id, team: p.team, number: p.number, role: p.role, position: p.position })) }
+    const still: Scenario = { ...scenarioWithoutBallScript, players: testScenario.players.map((p) => ({ id: p.id, team: p.team, number: p.number, role: p.role, position: p.position })) }
     const sim = createSimulation(still)
     expect(sim.endTick).toBe(0)
     const s1 = step(sim, sim.initial)
@@ -79,7 +79,7 @@ describe('interpolateSnapshots', () => {
 
 describe('validación de guiones', () => {
   const withPath = (path: unknown, overrides: Record<string, unknown> = {}) => ({
-    ...testScenario,
+    ...scenarioWithoutBallScript,
     ...overrides,
     players: [{ ...testScenario.players[0], path }],
   })

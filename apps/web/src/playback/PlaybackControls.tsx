@@ -1,4 +1,7 @@
+import type { PlayerState } from '@zgt/shared-types'
 import { useSyncExternalStore } from 'react'
+import { KITS } from '../players/appearance.ts'
+import { eventText } from './eventText.ts'
 import type { PlaybackStore } from './store.ts'
 
 export const SPEEDS = [0.25, 0.5, 1, 2, 4] as const
@@ -6,7 +9,7 @@ export const SPEEDS = [0.25, 0.5, 1, 2, 4] as const
 const fmt = (seconds: number) => seconds.toFixed(2).replace('.', ',')
 
 /** Controles de reproducción. Las órdenes van a la cola del store; el núcleo las aplica entre ticks. */
-export function PlaybackControls({ store }: { store: PlaybackStore }) {
+export function PlaybackControls({ store, players }: { store: PlaybackStore; players: readonly PlayerState[] }) {
   const view = useSyncExternalStore(store.subscribe, store.getView)
   const playing = view.status === 'playing'
   return (
@@ -33,7 +36,16 @@ export function PlaybackControls({ store }: { store: PlaybackStore }) {
         </label>
       </div>
       <span className="clock" aria-live="off">
-        {fmt(view.seconds)} / {fmt(view.endSeconds)} s · tick {view.tick}
+        {fmt(view.seconds)} s · tick {view.tick}
+      </span>
+      <span className="scoreline">
+        <span>
+          {KITS.home.label} {view.score.home} – {view.score.away} {KITS.away.label}
+        </span>
+        {/* Se anuncia a lectores de pantalla: es el único cambio discreto de la escena. */}
+        <span className="event" aria-live="polite">
+          {eventText(view.lastEvent, players)}
+        </span>
       </span>
     </div>
   )

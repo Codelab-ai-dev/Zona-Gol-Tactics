@@ -1,4 +1,5 @@
 import { SCENARIO_SCHEMA_VERSION, type Scenario } from '@zgt/shared-types'
+import { MAX_PASS_SPEED, MIN_PASS_SPEED } from './ball.ts'
 import { pitchErrors } from './pitch.ts'
 import { secondsToTicks } from './time.ts'
 
@@ -60,6 +61,41 @@ function checkPath(keyframes: unknown, start: unknown, base: string, ctx: PathCo
   })
 }
 
+/** Valida los pases guionizados; `ids` son los jugadores válidos del escenario. */
+function checkPasses(passes: unknown, ids: ReadonlySet<string>, ctx: PathContext, errors: string[]) {
+  if (passes === undefined) return
+  if (!Array.isArray(passes)) return void errors.push('passes: lista requerida')
+  let prevTime = 0
+  let prevTick = 0
+  passes.forEach((k: unknown, i) => {
+    const at = `passes[${i}]`
+    if (!isObj(k)) return void errors.push(`${at}: objeto requerido`)
+    if (!isFiniteNum(k.time) || k.time <= prevTime) {
+      errors.push(`${at}.time: número mayor que ${prevTime} s requerido`)
+    } else {
+      if (k.time > MAX_SCRIPT_SECONDS) errors.push(`${at}.time: máximo ${MAX_SCRIPT_SECONDS} s`)
+      const tick = ctx.timestep ? secondsToTicks(k.time, ctx.timestep) : Number.NaN
+      if (ctx.timestep && tick <= prevTick) {
+        errors.push(`${at}.time: demasiado cerca del pase anterior (menos de un paso de simulación)`)
+      }
+      prevTime = k.time
+      prevTick = tick
+    }
+    if (!isFiniteNum(k.speed) || k.speed < MIN_PASS_SPEED || k.speed > MAX_PASS_SPEED) {
+      errors.push(`${at}.speed: entre ${MIN_PASS_SPEED} y ${MAX_PASS_SPEED} m/s`)
+    }
+    if ((k.to === undefined) === (k.target === undefined)) {
+      errors.push(`${at}: indica "to" (jugador) o "target" (punto), uno de los dos`)
+    } else if (k.to !== undefined) {
+      if (typeof k.to !== 'string' || !ids.has(k.to)) errors.push(`${at}.to: debe ser el id de un jugador`)
+    } else if (!isObj(k.target) || !isFiniteNum(k.target.x) || !isFiniteNum(k.target.z)) {
+      errors.push(`${at}.target: se esperaba {x, z} con números finitos`)
+    } else if (ctx.bounds && (Math.abs(k.target.x) > ctx.bounds.x || Math.abs(k.target.z) > ctx.bounds.z)) {
+      errors.push(`${at}.target: fuera de la cancha (margen máximo ${PATH_MARGIN} m)`)
+    }
+  })
+}
+
 function checkVector(v: unknown, path: string, errors: string[]) {
   if (!isObj(v) || !isFiniteNum(v.x) || !isFiniteNum(v.y) || !isFiniteNum(v.z)) {
     errors.push(`${path}: se esperaba {x, y, z} con números finitos`)
@@ -80,7 +116,7 @@ export function validateScenario(input: unknown): ValidationResult {
   if (typeof input.id !== 'string' || !input.id) errors.push('id: texto no vacío requerido')
   if (typeof input.name !== 'string') errors.push('name: texto requerido')
 
-  const { pitch, simulation, players, ball } = input
+  const { pitch, simulation, players, ball, passes } = input
   if (!isObj(pitch)) errors.push('pitch: objeto requerido')
   else errors.push(...pitchErrors({ length: pitch.length, width: pitch.width }))
   if (!isObj(simulation) || !isFiniteNum(simulation.timestep) || simulation.timestep <= 0) {
@@ -98,10 +134,10 @@ export function validateScenario(input: unknown): ValidationResult {
     timestep: isObj(simulation) && isFiniteNum(simulation.timestep) && simulation.timestep > 0 ? simulation.timestep : null,
   }
 
+  const ids = new Set<string>()
   if (!Array.isArray(players)) {
     errors.push('players: lista requerida')
   } else {
-    const ids = new Set<string>()
     // Dorsal único por equipo: junto con el id, identifica al jugador de forma estable en la UI.
     const numbers = new Set<string>()
     players.forEach((p: unknown, i) => {
@@ -129,7 +165,23 @@ export function validateScenario(input: unknown): ValidationResult {
   } else {
     checkVector(ball.position, 'ball.position', errors)
     checkVector(ball.velocity, 'ball.velocity', errors)
+    const lines = pathCtx.bounds && { x: pathCtx.bounds.x - PATH_MARGIN, z: pathCtx.bounds.z - PATH_MARGIN }
+    if (lines && isObj(ball.position) && isFiniteNum(ball.position.x) && isFiniteNum(ball.position.z)) {
+      if (Math.abs(ball.position.x) > lines.x || Math.abs(ball.position.z) > lines.z) {
+        errors.push('ball.position: debe empezar dentro del campo')
+      }
+    }
+    if (isObj(ball.velocity) && isFiniteNum(ball.velocity.x) && isFiniteNum(ball.velocity.z)) {
+      if (Math.hypot(ball.velocity.x, ball.velocity.z) > MAX_PASS_SPEED) {
+        errors.push(`ball.velocity: máximo ${MAX_PASS_SPEED} m/s`)
+      }
+    }
+    if (ball.owner !== undefined && (typeof ball.owner !== 'string' || !ids.has(ball.owner))) {
+      errors.push('ball.owner: debe ser el id de un jugador')
+    }
   }
+
+  checkPasses(passes, ids, pathCtx, errors)
 
   return errors.length ? { ok: false, errors } : { ok: true, scenario: input as unknown as Scenario }
 }

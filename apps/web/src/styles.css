@@ -110,3 +110,14 @@ body {
 .playback .toggle {
   min-width: 92px;
 }
+
+.scoreline {
+  display: flex;
+  gap: 10px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.scoreline .event {
+  color: #fbbf24;
+}

@@ -1,5 +1,5 @@
 import type { WorldSnapshot } from '@zgt/shared-types'
-import { interpolateSnapshots, step, type Simulation } from './world.ts'
+import { ballSettled, interpolateSnapshots, step, type Simulation } from './world.ts'
 
 export type PlaybackStatus = 'paused' | 'playing'
 
@@ -44,8 +44,10 @@ export function createPlayback(simulation: Simulation): Playback {
   })
 }
 
-/** El guion terminó: no queda movimiento por reproducir. */
-export const isFinished = (p: Playback) => p.simulation.endTick > 0 && p.current.tick >= p.simulation.endTick
+const finishedAt = (sim: Simulation, s: WorldSnapshot) => s.tick >= sim.endTick && ballSettled(sim, s)
+
+/** No queda nada por reproducir: el guion terminó y el balón está quieto (o fuera de juego). */
+export const isFinished = (p: Playback) => finishedAt(p.simulation, p.current)
 
 const update = (p: Playback, changes: Partial<Playback>): Playback => Object.freeze({ ...p, ...changes })
 
@@ -85,7 +87,7 @@ export function applyCommand(p: Playback, command: PlaybackCommand): Playback {
  */
 export function advance(p: Playback, realSeconds: number): Playback {
   if (p.status !== 'playing' || !(realSeconds > 0)) return p
-  const { timestep, endTick } = p.simulation
+  const { timestep } = p.simulation
   let accumulator = p.accumulator + Math.min(realSeconds, MAX_FRAME_SECONDS) * p.speed
   let { previous, current } = p
   let steps = 0
@@ -94,7 +96,7 @@ export function advance(p: Playback, realSeconds: number): Playback {
     current = step(p.simulation, current)
     accumulator -= timestep
     steps++
-    if (endTick > 0 && current.tick >= endTick) {
+    if (finishedAt(p.simulation, current)) {
       return update(p, { previous: current, current, status: 'paused', accumulator: 0 })
     }
   }

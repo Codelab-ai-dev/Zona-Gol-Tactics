@@ -1,4 +1,17 @@
-export { DEFAULT_PITCH, PITCH_LIMITS, pitchErrors } from './pitch.ts'
+export {
+  BALL_RADIUS,
+  DRAG,
+  DRIBBLE_DISTANCE,
+  MAX_PASS_SPEED,
+  MIN_PASS_SPEED,
+  nextSpeed,
+  RECEIVE_RADIUS,
+  rollDistance,
+  ROLLING_DECEL,
+  STOP_SPEED,
+  ticksToCover,
+} from './ball.ts'
+export { DEFAULT_PITCH, GOAL_SIZE, PITCH_LIMITS, pitchErrors } from './pitch.ts'
 export {
   advance,
   applyCommand,
@@ -25,5 +38,13 @@ export {
   validateScenario,
   type ValidationResult,
 } from './validation.ts'
-export { createInitialSnapshot, createSimulation, interpolateSnapshots, step, type Simulation } from './world.ts'
-export { testScenario } from './fixtures.ts'
+export {
+  ballSettled,
+  createInitialSnapshot,
+  createSimulation,
+  interpolateSnapshots,
+  step,
+  type CompiledPass,
+  type Simulation,
+} from './world.ts'
+export { scenarioWithoutBallScript, testScenario } from './fixtures.ts'

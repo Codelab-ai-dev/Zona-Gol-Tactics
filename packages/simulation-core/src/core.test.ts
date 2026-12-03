@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { testScenario } from './fixtures.ts'
+import { scenarioWithoutBallScript, testScenario } from './fixtures.ts'
 import { createInitialSnapshot, createRng, createSimulation, secondsToTicks, step, ticksToSeconds, validateScenario } from './index.ts'
 
 describe('createRng', () => {
@@ -60,7 +60,7 @@ describe('validateScenario', () => {
     const [a, b] = testScenario.players.filter((p) => p.team === 'home')
     const awayWithSameNumber = { ...testScenario.players.find((p) => p.team === 'away')!, number: a!.number }
     const result = validateScenario({
-      ...testScenario,
+      ...scenarioWithoutBallScript,
       players: [a, { ...b!, number: a!.number }, awayWithSameNumber, { ...b!, id: 'x-0', number: 0 }, { ...b!, id: 'x-100', number: 100 }],
     })
     expect(result.ok).toBe(false)

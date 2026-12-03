@@ -77,7 +77,7 @@ export function App() {
             </button>
           ))}
         </div>
-        <PlaybackControls store={store} />
+        <PlaybackControls store={store} players={scene.simulation.initial.players} />
         <small>Espacio: reproducir/pausar · →: paso · R: reiniciar</small>
         <small>Arrastrar: rotar · Clic derecho: desplazar · Rueda: zoom</small>
       </header>
