@@ -37,7 +37,7 @@ describe('validateScenario', () => {
   it('reporta todos los errores juntos', () => {
     const bad = {
       ...testScenario,
-      schemaVersion: 2,
+      schemaVersion: 0,
       pitch: { length: -1, width: 68 },
       players: [testScenario.players[0], testScenario.players[0], { ...testScenario.players[1], team: 'x' }],
       ball: { position: { x: Number.NaN, y: 0, z: 0 }, velocity: { x: 0, y: 0, z: 0 } },

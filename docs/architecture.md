@@ -53,6 +53,17 @@ Each tick runs these steps, in this order:
 - **Validation.** The ball must start inside the lines, its initial speed must be at most 35 m/s, and `ball.owner` must be an existing player. Passes must have increasing times at least one tick apart and no later than 600 s. Each needs exactly one of `to` (an existing player) or `target` (at most 5 m outside the lines), and a speed from 3 to 35 m/s.
 - **Dimensions.** `GOAL_SIZE` and `BALL_RADIUS` live in the core. The renderer imports them, so the drawn goal and the detected goal are always the same size.
 
+## Scenario editor, import and export
+- **Format.** The scenario file format and its versioning policy are documented in [scenario-format.md](scenario-format.md). Validation rejects unknown fields. On success it returns a normalized, frozen copy, so export is canonical.
+- **Edit mode.** The app has two modes: play and edit. Entering edit mode resets playback.
+  - The canvas draws the draft scenario's initial state directly, even while the draft is invalid. It shows all paths, with handles for the selected player.
+  - Players, the ball and path keyframes can be dragged on the pitch; the orbit camera is disabled during a drag. Every field can also be edited from the side panel.
+  - Edits are pure functions in `apps/web/src/editor/operations.ts`. They clamp coordinates to the pitch plus margin and round to 0.1 m and 0.1 s. Validation runs on every change.
+  - Undo and redo keep up to 100 steps. A whole drag counts as one step.
+  - While the draft is invalid, *Probar jugada* and *Exportar* are disabled. Errors are rewritten in scene terms, for example "Local 9 · punto 1: …", and attached to their fields (`aria-invalid`, `aria-describedby`).
+- **Layout.** The 3D canvas shrinks to leave room for the panel: on the right on desktop, at the bottom below 900 px. The camera preset is refit once the canvas has its new size.
+- **E2E.** Playwright drives a production build (`vite preview`) in Chromium with SwiftShader WebGL. The suite covers playing the 3v2 move to the goal, keyboard playback, export→import round trip, four kinds of malformed file, dragging on the canvas, and path editing with error recovery. Canvas drags are aimed by projecting pitch coordinates with the same camera-fit function the app uses. CI runs the suite in a separate job and uploads traces on failure.
+
 ## Domain
 Vector3 (meters), Player, Team, Ball, Formation, Scenario, SimulationConfig, SimulationEvent, WorldSnapshot. Stable entity IDs. Version scenario schema. Time: integer ticks internally, seconds at API boundary. X/Z pitch plane, Y vertical. Pitch centered at origin.
 

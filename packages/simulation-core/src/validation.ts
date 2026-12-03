@@ -1,4 +1,5 @@
 import { SCENARIO_SCHEMA_VERSION, type Scenario } from '@zgt/shared-types'
+import { normalizeScenario } from './normalize.ts'
 import { MAX_PASS_SPEED, MIN_PASS_SPEED } from './ball.ts'
 import { pitchErrors } from './pitch.ts'
 import { secondsToTicks } from './time.ts'
@@ -19,6 +20,29 @@ type Obj = Record<string, unknown>
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v)
 const isFiniteNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
 
+/**
+ * Campos permitidos por objeto. Un campo desconocido es casi siempre una errata ("pases",
+ * "posicion") que de otro modo se ignoraría en silencio, así que se rechaza.
+ */
+const FIELDS = {
+  scenario: ['schemaVersion', 'id', 'name', 'pitch', 'simulation', 'players', 'ball', 'passes'],
+  pitch: ['length', 'width'],
+  simulation: ['timestep', 'seed'],
+  player: ['id', 'team', 'number', 'role', 'position', 'path'],
+  vector: ['x', 'y', 'z'],
+  keyframe: ['time', 'x', 'z'],
+  ball: ['position', 'velocity', 'owner'],
+  pass: ['time', 'speed', 'to', 'target'],
+  point: ['x', 'z'],
+} as const
+
+function checkFields(v: unknown, allowed: readonly string[], path: string, errors: string[]) {
+  if (!isObj(v)) return
+  for (const key of Object.keys(v)) {
+    if (!allowed.includes(key)) errors.push(`${path ? `${path}.` : ''}${key}: campo desconocido`)
+  }
+}
+
 interface PathContext {
   /** Medio largo/ancho más el margen; null si la cancha no es válida. */
   bounds: { x: number; z: number } | null
@@ -35,6 +59,7 @@ function checkPath(keyframes: unknown, start: unknown, base: string, ctx: PathCo
   let prevTime = 0
   keyframes.forEach((k: unknown, i) => {
     const path = `${base}[${i}]`
+    checkFields(k, FIELDS.keyframe, path, errors)
     if (!isObj(k) || !isFiniteNum(k.time) || !isFiniteNum(k.x) || !isFiniteNum(k.z)) {
       prev = null
       return void errors.push(`${path}: se esperaba {time, x, z} con números finitos`)
@@ -70,6 +95,8 @@ function checkPasses(passes: unknown, ids: ReadonlySet<string>, ctx: PathContext
   passes.forEach((k: unknown, i) => {
     const at = `passes[${i}]`
     if (!isObj(k)) return void errors.push(`${at}: objeto requerido`)
+    checkFields(k, FIELDS.pass, at, errors)
+    checkFields(k.target, FIELDS.point, `${at}.target`, errors)
     if (!isFiniteNum(k.time) || k.time <= prevTime) {
       errors.push(`${at}.time: número mayor que ${prevTime} s requerido`)
     } else {
@@ -97,6 +124,7 @@ function checkPasses(passes: unknown, ids: ReadonlySet<string>, ctx: PathContext
 }
 
 function checkVector(v: unknown, path: string, errors: string[]) {
+  checkFields(v, FIELDS.vector, path, errors)
   if (!isObj(v) || !isFiniteNum(v.x) || !isFiniteNum(v.y) || !isFiniteNum(v.z)) {
     errors.push(`${path}: se esperaba {x, y, z} con números finitos`)
   }
@@ -110,15 +138,24 @@ export function validateScenario(input: unknown): ValidationResult {
   const errors: string[] = []
   if (!isObj(input)) return { ok: false, errors: ['el escenario debe ser un objeto JSON'] }
 
-  if (input.schemaVersion !== SCENARIO_SCHEMA_VERSION) {
-    errors.push(`schemaVersion: se esperaba ${SCENARIO_SCHEMA_VERSION}`)
+  const version = input.schemaVersion
+  if (typeof version === 'number' && Number.isInteger(version) && version > SCENARIO_SCHEMA_VERSION) {
+    // Sin seguir: el resto de errores no tendría sentido con un formato que no conocemos.
+    return {
+      ok: false,
+      errors: [`schemaVersion: el archivo usa la versión ${version}, más nueva que la que admite esta aplicación (${SCENARIO_SCHEMA_VERSION})`],
+    }
   }
+  if (version !== SCENARIO_SCHEMA_VERSION) errors.push(`schemaVersion: se esperaba ${SCENARIO_SCHEMA_VERSION}`)
+  checkFields(input, FIELDS.scenario, '', errors)
   if (typeof input.id !== 'string' || !input.id) errors.push('id: texto no vacío requerido')
   if (typeof input.name !== 'string') errors.push('name: texto requerido')
 
   const { pitch, simulation, players, ball, passes } = input
   if (!isObj(pitch)) errors.push('pitch: objeto requerido')
   else errors.push(...pitchErrors({ length: pitch.length, width: pitch.width }))
+  checkFields(pitch, FIELDS.pitch, 'pitch', errors)
+  checkFields(simulation, FIELDS.simulation, 'simulation', errors)
   if (!isObj(simulation) || !isFiniteNum(simulation.timestep) || simulation.timestep <= 0) {
     errors.push('simulation.timestep: número positivo requerido')
   }
@@ -143,6 +180,7 @@ export function validateScenario(input: unknown): ValidationResult {
     players.forEach((p: unknown, i) => {
       const path = `players[${i}]`
       if (!isObj(p)) return errors.push(`${path}: objeto requerido`)
+      checkFields(p, FIELDS.player, path, errors)
       if (typeof p.id !== 'string' || !p.id) errors.push(`${path}.id: texto no vacío requerido`)
       else if (ids.has(p.id)) errors.push(`${path}.id: "${p.id}" está repetido`)
       else ids.add(p.id)
@@ -163,6 +201,7 @@ export function validateScenario(input: unknown): ValidationResult {
   if (!isObj(ball)) {
     errors.push('ball: objeto requerido')
   } else {
+    checkFields(ball, FIELDS.ball, 'ball', errors)
     checkVector(ball.position, 'ball.position', errors)
     checkVector(ball.velocity, 'ball.velocity', errors)
     const lines = pathCtx.bounds && { x: pathCtx.bounds.x - PATH_MARGIN, z: pathCtx.bounds.z - PATH_MARGIN }
@@ -183,5 +222,7 @@ export function validateScenario(input: unknown): ValidationResult {
 
   checkPasses(passes, ids, pathCtx, errors)
 
-  return errors.length ? { ok: false, errors } : { ok: true, scenario: input as unknown as Scenario }
+  // El resultado es una copia limpia y congelada, en el orden canónico de campos: no
+  // comparte referencias con la entrada y se serializa siempre igual.
+  return errors.length ? { ok: false, errors } : { ok: true, scenario: normalizeScenario(input as unknown as Scenario) }
 }

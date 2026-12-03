@@ -33,10 +33,24 @@ export class PlaybackStore {
   #queue: PlaybackCommand[] = []
   #view: PlaybackView
   #listeners = new Set<() => void>()
+  #loads = 0
 
   constructor(simulation: Simulation) {
     this.#playback = createPlayback(simulation)
     this.#view = toView(this.#playback)
+  }
+
+  /**
+   * Sustituye la simulación (escenario editado o importado): vuelve al tick 0, en pausa,
+   * conservando la velocidad. Descarta órdenes pendientes, que eran para la anterior.
+   */
+  load(simulation: Simulation) {
+    const speed = this.#playback.speed
+    this.#queue = []
+    this.#playback = applyCommand(createPlayback(simulation), { type: 'setSpeed', speed })
+    this.#loads++
+    this.#view = toView(this.#playback)
+    this.#listeners.forEach((l) => l())
   }
 
   dispatch = (command: PlaybackCommand) => {
@@ -56,6 +70,12 @@ export class PlaybackStore {
       this.#listeners.forEach((l) => l())
     }
   }
+
+  /** Cambia cada vez que se carga otra simulación (útil como `key` de React). */
+  simulationKey = () => this.#loads
+
+  /** Snapshot inicial de la simulación cargada: qué entidades existen. */
+  initialSnapshot = (): WorldSnapshot => this.#playback.simulation.initial
 
   /** Snapshot a dibujar en este cuadro (interpolado entre ticks mientras se reproduce). */
   renderSnapshot(): WorldSnapshot {

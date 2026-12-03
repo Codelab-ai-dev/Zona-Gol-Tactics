@@ -8,5 +8,6 @@ export default defineConfig({
   plugins: [react()],
   resolve: { conditions: ['source', ...defaultClientConditions] },
   ssr: { resolve: { conditions: ['source', ...defaultServerConditions] } },
-  test: { environment: 'node' },
+  // Las pruebas E2E (e2e/*.spec.ts) son de Playwright, no de Vitest.
+  test: { environment: 'node', include: ['src/**/*.test.{ts,tsx}'] },
 })
