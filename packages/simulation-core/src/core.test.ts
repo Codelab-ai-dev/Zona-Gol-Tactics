@@ -56,6 +56,22 @@ describe('validateScenario', () => {
     )
   })
 
+  it('exige dorsales entre 1 y 99, únicos dentro de cada equipo', () => {
+    const [a, b] = testScenario.players.filter((p) => p.team === 'home')
+    const awayWithSameNumber = { ...testScenario.players.find((p) => p.team === 'away')!, number: a!.number }
+    const result = validateScenario({
+      ...testScenario,
+      players: [a, { ...b!, number: a!.number }, awayWithSameNumber, { ...b!, id: 'x-0', number: 0 }, { ...b!, id: 'x-100', number: 100 }],
+    })
+    expect(result.ok).toBe(false)
+    if (result.ok) return
+    expect(result.errors).toEqual([
+      expect.stringContaining('players[1].number: el dorsal'),
+      'players[3].number: entero entre 1 y 99',
+      'players[4].number: entero entre 1 y 99',
+    ])
+  })
+
   it('rechaza un JSON sin semilla entera', () => {
     const result = validateScenario({ ...testScenario, simulation: { timestep: 1 / 60, seed: 1.5 } })
     expect(result.ok).toBe(false)

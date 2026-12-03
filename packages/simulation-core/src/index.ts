@@ -1,6 +1,6 @@
 export { DEFAULT_PITCH, PITCH_LIMITS, pitchErrors } from './pitch.ts'
 export { createRng, type Rng } from './rng.ts'
 export { DEFAULT_TIMESTEP, secondsToTicks, ticksToSeconds } from './time.ts'
-export { validateScenario, type ValidationResult } from './validation.ts'
+export { MAX_SHIRT_NUMBER, MIN_SHIRT_NUMBER, validateScenario, type ValidationResult } from './validation.ts'
 export { createInitialSnapshot, step } from './world.ts'
 export { testScenario } from './fixtures.ts'

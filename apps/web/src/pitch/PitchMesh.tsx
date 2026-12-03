@@ -2,9 +2,8 @@ import type { PitchConfig } from '@zgt/shared-types'
 import { DoubleSide } from 'three'
 import { MARKINGS } from './dimensions.ts'
 import { pitchMarkings, type Marking } from './geometry.ts'
+import { GRASS, SURROUND } from './palette.ts'
 
-const GRASS = ['#2e8b3e', '#2a8239'] as const
-const SURROUND = '#25703a'
 /** Franja de césped alrededor de las líneas, como en un estadio. */
 const RUNOFF = 6
 /** Altura de las marcas sobre el césped; polygonOffset evita el parpadeo a distancia. */

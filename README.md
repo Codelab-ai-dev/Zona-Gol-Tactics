@@ -7,7 +7,7 @@ Build a browser-first 3D tactical studio with reproducible simulations, a scenar
 ## First milestone: v0.1.0 — Simulation Foundation
 A local, reproducible 3v2 scenario with pitch, players, ball, camera, scripted movements, pause, reset and playback. Full matches and autonomous tactics follow later.
 
-See [requirements](docs/requirements.md), [architecture](docs/architecture.md), [roadmap](docs/roadmap.md), and [agent guidelines](CLAUDE.md). Development tasks are tracked in GitHub Issues.
+See [requirements](docs/requirements.md), [architecture](docs/architecture.md), [roadmap](docs/roadmap.md), [asset provenance](docs/assets.md), and [agent guidelines](CLAUDE.md). Development tasks are tracked in GitHub Issues.
 
 ## Development
 Requirements: Node 22+ (see `.nvmrc`) and pnpm via Corepack (`corepack enable`). The pnpm version is pinned in `packageManager`.
