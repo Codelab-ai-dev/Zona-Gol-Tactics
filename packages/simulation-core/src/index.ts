@@ -26,7 +26,9 @@ export {
   type PlaybackCommand,
   type PlaybackStatus,
 } from './playback.ts'
+export { normalizeScenario } from './normalize.ts'
 export { createRng, type Rng } from './rng.ts'
+export { MAX_SCENARIO_BYTES, parseScenarioJson, serializeScenario } from './scenarioFile.ts'
 export { compileTracks, scriptEndTick, trackPosition, type Track, type TrackPoint } from './script.ts'
 export { DEFAULT_TIMESTEP, secondsToTicks, ticksToSeconds } from './time.ts'
 export {

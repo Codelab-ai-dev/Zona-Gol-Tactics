@@ -13,7 +13,8 @@
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
     "smoke:node": "turbo run smoke:node",
-    "check": "turbo run lint typecheck test build smoke:node"
+    "check": "turbo run lint typecheck test build smoke:node",
+    "e2e": "pnpm --filter @zgt/web e2e"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

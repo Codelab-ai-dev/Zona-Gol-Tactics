@@ -121,3 +121,405 @@ body {
 .scoreline .event {
   color: #fbbf24;
 }
+
+/* ---------- Tokens compartidos por HUD y editor ---------- */
+:root {
+  --panel-bg: rgba(15, 23, 42, 0.88);
+  --panel-border: #334155;
+  --control-bg: #1e293b;
+  --control-border: #334155;
+  --text: #e2e8f0;
+  --text-muted: #94a3b8;
+  --accent: #22c55e;
+  --accent-bg: #14532d;
+  --focus: #38bdf8;
+  --danger: #f87171;
+  --danger-bg: rgba(127, 29, 29, 0.45);
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --radius: 6px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.view-buttons button:disabled,
+.editor button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ---------- Avisos (importar/exportar) ---------- */
+.notice {
+  margin: var(--space-1) 0 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  font-size: 13px;
+  max-width: 360px;
+}
+
+.notice--ok {
+  background: rgba(20, 83, 45, 0.6);
+  border: 1px solid var(--accent);
+}
+
+.notice--error {
+  background: var(--danger-bg);
+  border: 1px solid var(--danger);
+}
+
+.notice--error p {
+  margin: 0 0 var(--space-1);
+}
+
+.notice--error ul {
+  margin: 0 0 var(--space-2);
+  padding-left: 18px;
+  overflow-wrap: anywhere;
+}
+
+.notice button {
+  padding: 3px 10px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius);
+  background: var(--control-bg);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* ---------- Panel del editor ---------- */
+.editor {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-4);
+  bottom: var(--space-4);
+  width: 360px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  overflow-y: auto;
+  border-radius: 10px;
+  background: var(--panel-bg);
+  font-size: 13px;
+  scrollbar-gutter: stable;
+}
+
+.editor h2 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.editor h3 {
+  margin: 0 0 var(--space-2);
+  font-size: 14px;
+  color: var(--text);
+}
+
+.editor h4 {
+  margin: var(--space-3) 0 var(--space-1);
+  font-size: 13px;
+}
+
+.editor section {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--panel-border);
+}
+
+.editor__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.editor__history {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.editor__hint,
+.editor .empty {
+  margin: 0;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.editor__status {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  border: 1px solid var(--accent);
+  background: rgba(20, 83, 45, 0.45);
+}
+
+.editor__status--error {
+  border-color: var(--danger);
+  background: var(--danger-bg);
+}
+
+.editor__status ul {
+  margin: var(--space-1) 0 0;
+  padding-left: 18px;
+}
+
+.editor button,
+.editor select,
+.editor input {
+  font: inherit;
+  color: inherit;
+}
+
+.editor button {
+  padding: 4px 10px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius);
+  background: var(--control-bg);
+  cursor: pointer;
+}
+
+.editor button:hover:not(:disabled) {
+  border-color: #475569;
+}
+
+.editor button:focus-visible,
+.editor select:focus-visible,
+.editor input:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.editor button.primary {
+  width: 100%;
+  padding: 8px 12px;
+  border-color: var(--accent);
+  background: var(--accent-bg);
+  font-weight: 600;
+}
+
+.editor__footer {
+  position: sticky;
+  bottom: calc(-1 * var(--space-3));
+  margin: auto calc(-1 * var(--space-4)) calc(-1 * var(--space-3));
+  padding: var(--space-3) var(--space-4);
+  background: var(--panel-bg);
+  border-top: 1px solid var(--panel-border);
+}
+
+.editor fieldset {
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.editor legend {
+  margin-bottom: var(--space-1);
+  padding: 0;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.field label {
+  color: var(--text-muted);
+}
+
+.field .unit {
+  font-weight: normal;
+}
+
+.field input,
+.field select {
+  width: 100%;
+  padding: 4px 6px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius);
+  background: var(--control-bg);
+  font-variant-numeric: tabular-nums;
+}
+
+.field--invalid input,
+.row--invalid input {
+  border-color: var(--danger);
+}
+
+.field-error,
+.row-error {
+  color: #fca5a5;
+  font-size: 12px;
+}
+
+.row-error {
+  margin: var(--space-1) 0 0;
+}
+
+.field-row {
+  display: flex;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.editor table.rows {
+  width: 100%;
+  margin-bottom: var(--space-2);
+  border-collapse: collapse;
+}
+
+.rows th {
+  padding: 2px 4px;
+  color: var(--text-muted);
+  font-weight: normal;
+  text-align: left;
+}
+
+.rows tbody th {
+  width: 2.5em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.rows td {
+  padding: 2px;
+}
+
+.rows td.row-error {
+  padding: 0 4px 6px 2.5em;
+}
+
+.icon-button {
+  min-width: 28px;
+  padding: 2px 6px !important;
+  line-height: 1.2;
+}
+
+/* Selector de jugadores: mismo distintivo que en el campo (círculo/rombo). */
+.player-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.editor .chip {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 8px;
+}
+
+.editor .chip[aria-pressed='true'] {
+  border-color: var(--text);
+  box-shadow: 0 0 0 2px var(--text) inset;
+}
+
+.chip__badge {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  background: var(--kit);
+  color: var(--kit-text);
+  font-weight: 700;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.chip--circle .chip__badge {
+  border-radius: 50%;
+}
+
+.chip--diamond .chip__badge {
+  width: 22px;
+  height: 22px;
+  transform: rotate(45deg);
+}
+
+.chip--diamond .chip__badge {
+  line-height: 1;
+}
+
+.chip--diamond .chip__badge > * {
+  transform: rotate(-45deg);
+}
+
+.passes {
+  margin: 0 0 var(--space-2);
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.passes li {
+  padding: var(--space-2);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius);
+}
+
+.passes li.row--invalid {
+  border-color: var(--danger);
+}
+
+.pass__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-1);
+  font-weight: 600;
+}
+
+/* Pantallas estrechas (tableta vertical): el panel pasa a la mitad inferior. */
+@media (max-width: 900px) {
+  .editor {
+    top: auto;
+    left: var(--space-2);
+    right: var(--space-2);
+    bottom: var(--space-2);
+    width: auto;
+    max-height: 48vh;
+  }
+
+  .app--edit .hud small {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    scroll-behavior: auto !important;
+  }
+}
+
+/* El lienzo 3D deja sitio al panel del editor: así la cámara encuadra la zona visible. */
+.stage {
+  position: absolute;
+  inset: 0;
+}
+
+.app--edit .stage {
+  right: calc(360px + 2 * var(--space-4));
+}
+
+@media (max-width: 900px) {
+  .app--edit .stage {
+    right: 0;
+    bottom: calc(48vh + var(--space-2));
+  }
+}
