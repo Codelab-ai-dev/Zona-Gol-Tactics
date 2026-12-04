@@ -27,12 +27,10 @@ export const playerAgent: AgentController = (context) => {
 export {
   choose,
   CLOSE_SHOT_DISTANCE,
-  coverPoint,
   DECISION_INTERVAL_TICKS,
   guardPoint,
   HYSTERESIS,
   IDEAL_PASS_DISTANCE,
-  markAssignment,
   MAX_SHOT_DISTANCE,
   options,
   passSpeed,
@@ -45,3 +43,22 @@ export {
 export { add, dist, norm, segmentDistance, sub, type P } from './geometry.ts'
 export { fastestTo, intercept, laneClearance, openness, perceive, RUN_SPEED, type Intercept, type Perception, type Possession } from './perception.ts'
 export { arrive, DRIBBLE_SPEED, SEPARATION_RADIUS, separation, steer, steeringTarget } from './steering.ts'
+export {
+  COUNTERPRESS_RADIUS,
+  formationLines,
+  HIGH_PRESS_TRIGGER,
+  lastTurnover,
+  LINE_GAP,
+  MARK_ZONE,
+  possessionTeam,
+  screenPoint,
+  shapeSlots,
+  simulationLines,
+  teamPhase,
+  teamPlan,
+  TRANSITION_TICKS,
+  type Duty,
+  type Line,
+  type TeamPhase,
+  type TeamPlan,
+} from './team.ts'

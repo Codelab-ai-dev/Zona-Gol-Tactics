@@ -1,5 +1,5 @@
 # Architecture
-Use pnpm workspace + Turborepo. Start with apps/web, packages/simulation-core and packages/shared-types; add renderer-3d and scenario-editor as boundaries become useful. packages/player-ai holds individual player intelligence (ZGT-007). Future packages: tactical-engine, analytics. Future backend: Go/PostgreSQL; not required for first milestone.
+Use pnpm workspace + Turborepo. Start with apps/web, packages/simulation-core and packages/shared-types; add renderer-3d and scenario-editor as boundaries become useful. packages/player-ai holds player and team intelligence (ZGT-007, ZGT-008). Future packages: tactical-engine, analytics. Future backend: Go/PostgreSQL; not required for first milestone.
 
 ## Workspace packages
 Workspace packages export TypeScript sources under a custom `source` export condition and compiled ESM under `default`. Vite, Vitest and `tsc` resolve `source`, so development needs no prebuild; plain Node resolves `dist/`, which `pnpm smoke:node` verifies. Relative imports use `.ts` extensions and are rewritten at build time (`rewriteRelativeImportExtensions`). ESLint forbids `Math.random`, `Date.now`, `performance.now` and browser globals inside `packages/simulation-core/src` and `packages/player-ai/src`. Turbo's `typecheck` and `test` tasks depend on the same task in workspace dependencies, so a change in a package invalidates the cached results of the packages that use it.
@@ -54,7 +54,7 @@ Each tick runs these steps, in this order (scenes with agents add steps; see *Pl
 - **Dimensions.** `GOAL_SIZE` and `BALL_RADIUS` live in the core. The renderer imports them, so the drawn goal and the detected goal are always the same size.
 
 ## Scenario editor, import and export
-- **Scenes.** The HUD offers the bundled scenes: *3v2 guionizado*, the default, and *3v2 con IA*. Picking one replaces the draft, and the change can be undone. During playback the HUD lists each agent's current action.
+- **Scenes.** The HUD offers the bundled scenes: *3v2 guionizado* (the default), *3v2 con IA* and *6v6 con IA*. Picking one replaces the draft, and the change can be undone. During playback the HUD shows each team's phase and lists each agent's current action. With more than six agents, the list starts collapsed so it does not cover the pitch.
 - **Format.** The scenario file format and its versioning policy are documented in [scenario-format.md](scenario-format.md). Validation rejects unknown fields. On success it returns a normalized, frozen copy, so export is canonical.
 - **Edit mode.** The app has two modes: play and edit. Entering edit mode resets playback.
   - The canvas draws the draft scenario's initial state directly, even while the draft is invalid. It shows all paths, with handles for the selected player.
@@ -64,7 +64,7 @@ Each tick runs these steps, in this order (scenes with agents add steps; see *Pl
   - Undo and redo keep up to 100 steps. A whole drag counts as one step.
   - While the draft is invalid, *Probar jugada* and *Exportar* are disabled. Errors are rewritten in scene terms, for example "Local 9 · punto 1: …", and attached to their fields (`aria-invalid`, `aria-describedby`).
 - **Layout.** The 3D canvas shrinks to leave room for the panel: on the right on desktop, at the bottom below 900 px. The camera preset is refit once the canvas has its new size.
-- **E2E.** Playwright drives a production build (`vite preview`) in Chromium with SwiftShader WebGL. The suite covers playing the 3v2 move to the goal, keyboard playback, export→import round trip, four kinds of malformed file, dragging on the canvas, and path editing with error recovery. Canvas drags are aimed by projecting pitch coordinates with the same camera-fit function the app uses. CI runs the suite in a separate job and uploads traces on failure.
+- **E2E.** Playwright drives a production build (`vite preview`) in Chromium with SwiftShader WebGL. The suite covers playing the 3v2 move to the goal, keyboard playback, export→import round trip, four kinds of malformed file, dragging on the canvas, path editing with error recovery, the AI scenes (3v2 to the goal, 6v6 phases and the first transition) and switching a player between script and AI. Canvas drags are aimed by projecting pitch coordinates with the same camera-fit function the app uses. CI runs the suite in a separate job and uploads traces on failure.
 
 ## Player intelligence
 Players with `controller: "agent"` are moved by an `AgentController`, a pure function passed to `createSimulation(scenario, { agents })`. The core defines the contract and enforces the physics; `@zgt/player-ai` provides the controller (`playerAgent`). The web app always uses it. Without a controller, agents stand still.
@@ -92,14 +92,14 @@ The ball records `lastTouch`. With agents, a play ends with a goal, an out, or a
   - How much pressure is the player under?
 - **Utility decisions** (`decide.ts`) are made every 6 ticks (10 Hz), or immediately when the current action stops making sense, for example after gaining or losing the ball. Every option gets a 0–1 utility. The current action gets a +0.05 hysteresis bonus, and ties go to the first option in a fixed order, so the choice is deterministic.
   - With the ball: shoot (up to 32 m away, best at 12 m or closer, aimed at the clearest post), pass (lane, receiver openness, progress, distance close to 15 m, receiver's shooting chance; weighed more under pressure), dribble (best of five directions toward goal), or hold.
-  - Teammate has the ball: support, moving to the best of 13 candidate points around the carrier.
-  - Opponent has the ball: the nearest outfield agent presses. The others mark, assigned greedily by distance, or cover between the ball and their goal. Any agent that will reach a pass before its receiver goes for it.
-  - Loose ball: the agent who reaches it first chases it; the rest support or cover. A player receiving a pass goes to meet it.
+  - Teammate has the ball: support, moving to the best of 14 candidate points around the carrier and its own slot. A point is good when the pass lane is clear, the point is open, it gains ground, it is near the player's slot, and it is at least 6 m from the carrier.
+  - Opponent has the ball: each agent does the job the team plan gives it: press, screen, mark, or hold its slot (see *Team intelligence*). Any agent that will reach a pass before its receiver goes for it.
+  - Loose ball: the agent who reaches it first chases it; the rest hold their slots. A player receiving a pass goes to meet it.
   - Goalkeeper: guards on the ball–goal line inside the goal area, comes out for loose balls in the box that they reach first, and passes or clears when holding the ball.
   - Kicks are issued on the decision tick. A pass is led to where the receiver will be, at `clamp(8 + 0.5·d, 8, 25)` m/s. A shot travels at 25 m/s.
-- **Steering** (`steering.ts`) runs every tick. It uses *arrive* toward the action's target, which is recomputed each tick for press, mark, cover, chase and guard. Pressing matches the carrier's velocity so the presser does not overshoot. Separation from teammates within 2.5 m keeps players apart.
+- **Steering** (`steering.ts`) runs every tick. It uses *arrive* toward the action's target, which is recomputed each tick for press, screen, mark, shape, chase and guard. Pressing matches the carrier's velocity so the presser does not overshoot. Separation from teammates within 2.5 m keeps players apart.
 
-ZGT-007 is deliberately individual: there are no formations, roles or team-level shape (ZGT-008). Six agents cost about 25 µs per tick. Tests cover:
+Six agents cost about 25 µs per tick; the 12 agents of the 6v6, team plans included, about 60 µs. Tests cover:
 - perception,
 - every decision situation,
 - steering limits,
@@ -108,11 +108,48 @@ ZGT-007 is deliberately individual: there are no formations, roles or team-level
 - the exact outcome of the bundled 3v2 AI scene,
 - a seeded fuzz with no NaN.
 
+## Team intelligence
+`player-ai/src/team.ts` builds one **team plan** per team and snapshot. It is a pure function of the simulation and the snapshot, and is memoized in a `WeakMap`, so the cache cannot change any result. Every agent of the team reads the same plan, so assignments never conflict. The scenario format does not change: each agent's initial position is its slot in the formation.
+
+- **Formation lines.** Outfield players are sorted by depth toward the opponent goal. A new line starts at every gap of 4 m or more:
+  - one line: all midfielders;
+  - two lines: defenders and forwards;
+  - three or more: the first is the defence, the last the attack, and the rest are midfielders.
+  
+  The 6v6 scene is 1-2-2-1, and the 3v2 attackers form a single line. The editor shows each agent's line.
+- **Phases.** Each team is in one of these phases:
+  - `attack` or `defend`, depending on who has the ball (a pass in flight counts for the receiver's team);
+  - `counter` or `counterpress` for 3 s after a turnover: a tackle, or controlling a ball last kicked by the other team. Only the latest control counts, so a pass between teammates ends the transition;
+  - `loose`;
+  - `dead`.
+  
+  The HUD shows both teams' phases.
+- **Shape.** Slots are the initial positions, scaled around their centroid and moved with the ball:
+  - Without the ball, the block is narrower and shorter (×0.70 deep, ×0.75 wide), sits behind the ball (4 m goal side of the midpoint between the formation and the ball) and slides 35 % of the way toward the ball's flank.
+  - With the ball, it opens (×1.10 deep, ×1.15 wide) and moves 6 m forward.
+  - On a counter, each line also pushes forward: defenders 3 m, midfielders 7 m, forwards 12 m.
+  - Scaling around the centroid preserves the order of lines and lanes. Slots stay 2 m inside the lines.
+- **Pressure and duties** (only without the ball). The plan gives every outfield agent exactly one duty:
+  - **press**: the nearest agent goes to the ball. In a mid block, the team does not press in the opponent's final third unless that agent is within 8 m.
+  - **screen**: only in counterpress, a second agent within 25 m stands on the passing lane to the most dangerous opponent (the one closest to our goal), 35 % of the way from the ball.
+  - **mark**: zonal. An opponent inside the 18 m zone around a free agent's slot is marked by the closest slot (greedy, deterministic tie-breaks).
+  - **shape**: everyone else holds their slot, sprinting back when more than 10 m away while defending.
+- **Transitions on the ball.** On a counter, a pass that does not gain ground is worth half as much. A pass back to one's own goalkeeper is an exit under pressure, not a first option.
+
+Tests cover:
+- formation lines;
+- shape properties: compact without the ball, behind the ball, sliding with it, line order kept in every phase, inside the pitch;
+- counter pushes per line;
+- phase and turnover rules, including the 3 s window and own-team passes;
+- duty assignment: one presser, unique marks, mid-block trigger, counterpress with a screen;
+- invariants over a 60 s 6v6 match: never two pressers, no opponent marked twice, the defending team's defenders behind its forward in at least 90 % of samples;
+- determinism, cache neutrality and the pinned opening of the 6v6.
+
 ## Domain
 Vector3 (meters), Player, Team, Ball, Formation, Scenario, SimulationConfig, SimulationEvent, WorldSnapshot. Stable entity IDs. Version scenario schema. Time: integer ticks internally, seconds at API boundary. X/Z pitch plane, Y vertical. Pitch centered at origin.
 
 ## Physics and AI
-Start with scripted kinematics and basic ball friction; introduce Rapier behind a small adapter only if needed for collisions. Individual player AI uses steering and utility scoring at 10 Hz (see *Player intelligence*); team tactics come later. LLM coaching stays outside the simulation loop.
+Start with scripted kinematics and basic ball friction; introduce Rapier behind a small adapter only if needed for collisions. Player AI uses steering and utility scoring at 10 Hz (see *Player intelligence*), coordinated by a per-team plan (see *Team intelligence*). LLM coaching stays outside the simulation loop.
 
 ## Execution
 Start on main thread with fixed-step accumulator and capped catch-up. Move simulation to a worker when profiling warrants it. Unit tests run without browser. Use Vitest, Playwright and GitHub Actions. Local persistence via JSON import/export; IndexedDB later.

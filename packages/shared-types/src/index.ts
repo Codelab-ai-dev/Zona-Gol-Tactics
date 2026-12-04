@@ -77,8 +77,9 @@ export type AgentAction =
   | 'shoot'
   | 'support'
   | 'press'
+  | 'screen'
   | 'mark'
-  | 'cover'
+  | 'shape'
   | 'chase'
   | 'guard'
 

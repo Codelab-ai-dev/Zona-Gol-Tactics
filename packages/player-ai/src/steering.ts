@@ -1,6 +1,7 @@
 import type { AgentAction, AgentState } from '@zgt/shared-types'
 import { add, dist, ground, norm, scale, sub, type P } from './geometry.ts'
-import { coverPoint, guardPoint } from './decide.ts'
+import { guardPoint } from './decide.ts'
+import { screenPoint } from './team.ts'
 import { intercept, RUN_SPEED, type Perception } from './perception.ts'
 
 /** Rapidez de conducción que pide la IA, m/s. */
@@ -23,7 +24,8 @@ const SPEED: Record<AgentAction, number> = {
   support: 6,
   press: RUN_SPEED,
   mark: 6.5,
-  cover: 5,
+  screen: RUN_SPEED,
+  shape: 5.5,
   chase: RUN_SPEED,
   guard: 6,
 }
@@ -64,8 +66,13 @@ export function steeringTarget(p: Perception, state: AgentState): P | null {
       if (!opp) return null
       return add(ground(opp.position), scale(norm(sub(p.ownGoal, ground(opp.position))), MARK_DISTANCE))
     }
-    case 'cover':
-      return coverPoint(p)
+    case 'screen': {
+      const opp = target(state.targetPlayer)
+      return opp ? screenPoint(ground(p.ball.position), ground(opp.position)) : null
+    }
+    case 'shape':
+      // El puesto se mueve con el balón: se lee del plan de este tick.
+      return p.plan.slots.get(p.self.id) ?? state.targetPoint
     case 'chase':
       return intercept(p.self, p.ball, p.dt).point
     case 'guard':
@@ -79,7 +86,9 @@ export function steeringTarget(p: Perception, state: AgentState): P | null {
 export function steer(p: Perception, state: AgentState): P {
   const me = ground(p.self.position)
   const target = steeringTarget(p, state) ?? me
-  const speed = SPEED[state.action]
+  // Lejos de su puesto y sin balón, se vuelve corriendo (repliegue).
+  const recovering = state.action === 'shape' && dist(me, target) > 10 && (p.plan.phase === 'defend' || p.plan.phase === 'counterpress')
+  const speed = recovering ? RUN_SPEED : SPEED[state.action]
   if (state.action === 'press') {
     // Persecución: se iguala la velocidad del conductor y se corrige hacia donde estará el balón;
     // así se cierra la distancia sin pasarse de largo.

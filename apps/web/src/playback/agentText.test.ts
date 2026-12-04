@@ -15,11 +15,13 @@ describe('agentText', () => {
     expect(agentText(state('pass', 'h9'), players)).toBe('pasa a 9')
     expect(agentText(state('pass'), players)).toBe('despeja')
     expect(agentText(state('chase'), players)).toBe('va al balón')
+    expect(agentText(state('screen', 'h9'), players)).toBe('corta el pase a 9')
+    expect(agentText(state('shape'), players)).toBe('en su puesto')
     expect(agentText(state('mark', 'nadie'), players)).toBe('marca a ?')
   })
 
   it('tiene texto para todas las acciones', () => {
-    const all: AgentAction[] = ['idle', 'hold', 'dribble', 'pass', 'shoot', 'support', 'press', 'mark', 'cover', 'chase', 'guard']
+    const all: AgentAction[] = ['idle', 'hold', 'dribble', 'pass', 'shoot', 'support', 'press', 'screen', 'mark', 'shape', 'chase', 'guard']
     for (const a of all) expect(agentText(state(a), players)).not.toBe('')
   })
 })

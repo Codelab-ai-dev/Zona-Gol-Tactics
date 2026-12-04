@@ -1,6 +1,7 @@
 import type { BallState, EntityId, PlayerState, WorldSnapshot } from '@zgt/shared-types'
 import { INTERCEPT_RADIUS, nextSpeed, type AgentContext } from '@zgt/simulation-core'
 import { clamp01, dist, ground, lerp, segmentDistance, type P } from './geometry.ts'
+import { teamPlan, type TeamPlan } from './team.ts'
 
 /** Rapidez de carrera que la IA pide (el núcleo permite algo más: margen para separarse). */
 export const RUN_SPEED = 7
@@ -47,6 +48,8 @@ export interface Perception {
   readonly teamAgents: readonly PlayerState[]
   /** 0 sin rivales cerca, 1 con un rival encima. */
   readonly pressure: number
+  /** Plan de mi equipo: fase, forma y tareas. Es el mismo para todos sus agentes. */
+  readonly plan: TeamPlan
 }
 
 export function perceive({ sim, snapshot, self }: AgentContext): Perception {
@@ -84,6 +87,7 @@ export function perceive({ sim, snapshot, self }: AgentContext): Perception {
     opponents,
     teamAgents: snapshot.players.filter((p) => p.team === self.team && sim.agentIds.includes(p.id)),
     pressure: 1 - clamp01(nearestOpponent / PRESSURE_RADIUS),
+    plan: teamPlan(sim, snapshot, self.team),
   }
 }
 

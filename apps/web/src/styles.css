@@ -122,11 +122,43 @@ body {
   color: #fbbf24;
 }
 
+.agents-toggle {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 2px 8px;
+  border: 1px solid #334155;
+  border-radius: 6px;
+  background: #1e293b;
+  color: #e2e8f0;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.agents-toggle:focus-visible {
+  outline: 2px solid #38bdf8;
+  outline-offset: 2px;
+}
+
+.phases {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: #cbd5e1;
+}
+
+.phases strong {
+  color: #f8fafc;
+  font-weight: 600;
+}
+
 /* Acción vigente de cada agente: dos columnas compactas bajo el marcador. */
 .agents {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 4px 12px;
+  /* Con equipos grandes la lista se desplaza en vez de tapar el campo. */
+  max-height: 168px;
+  overflow-y: auto;
   margin: 4px 0 0;
   padding: 0;
   list-style: none;

@@ -1,7 +1,8 @@
-import { aiScenario, step, testScenario } from '@zgt/simulation-core'
+import { aiScenario, step, teamScenario, testScenario } from '@zgt/simulation-core'
 import { describe, expect, it } from 'vitest'
 import { loadScene, loadTestScene, SCENES } from './loadScenario.ts'
 import aiScene from './scenarios/ai-3v2.json'
+import teamScene from './scenarios/team-6v6.json'
 import testScene from './scenarios/test-scene.json'
 
 describe('loadTestScene', () => {
@@ -31,6 +32,7 @@ describe('escenas incluidas', () => {
   it('todas cargan; la de IA coincide con el fixture y sus agentes deciden', () => {
     for (const s of SCENES) expect(loadScene(s.data).ok).toBe(true)
     expect(aiScene).toEqual(JSON.parse(JSON.stringify(aiScenario)))
+    expect(teamScene).toEqual(JSON.parse(JSON.stringify(teamScenario)))
     const scene = loadScene(aiScene)
     if (!scene.ok) throw new Error('debe cargar')
     let snap = scene.simulation.initial

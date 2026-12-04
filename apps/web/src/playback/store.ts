@@ -9,6 +9,7 @@ import {
   type PlaybackStatus,
   type Simulation,
 } from '@zgt/simulation-core'
+import { teamPhase, type TeamPhase } from '@zgt/player-ai'
 import type { AgentState, Score, SimulationEvent, WorldSnapshot } from '@zgt/shared-types'
 
 /** Lo que muestra el HUD; cambia como mucho una vez por tick. */
@@ -23,6 +24,8 @@ export interface PlaybackView {
   readonly lastEvent: SimulationEvent | null
   /** Decisión vigente de cada agente (vacío si el escenario no tiene). */
   readonly agents: readonly AgentState[]
+  /** Fase de cada equipo según la IA; null si el escenario no tiene agentes. */
+  readonly phases: { readonly home: TeamPhase; readonly away: TeamPhase } | null
 }
 
 /**
@@ -103,6 +106,7 @@ function toView(p: Playback): PlaybackView {
     score,
     lastEvent: events[events.length - 1] ?? null,
     agents,
+    phases: agents.length ? { home: teamPhase(p.current, 'home'), away: teamPhase(p.current, 'away') } : null,
   }
 }
 
