@@ -173,11 +173,11 @@ describe('decisiones sin balón', () => {
     expect(gk.targetPoint!.x).toBeLessThanOrEqual(-52.5 + 5.5)
   })
 
-  it('sin nadie a quien marcar, cubre entre el balón y su portería', () => {
+  it('sin nadie a quien marcar, vuelve a su puesto en el bloque, por detrás del balón', () => {
     const sim = build([['h2', -5, 0], ['h3', -10, 10], ['a1', 0, 0]], owned(-0.7, 0, 'a1'))
     const d = decide(sim, 'h3').state
-    expect(d.action).toBe('cover')
-    expect(d.targetPoint!.x).toBeLessThan(0)
+    expect(d.action).toBe('shape')
+    expect(d.targetPoint!.x).toBeLessThan(-0.7)
     expect(d.targetPoint!.x).toBeGreaterThan(-52.5)
   })
 
@@ -290,7 +290,7 @@ describe('determinismo', () => {
     let s = sim.initial
     while (s.ball.inPlay && s.tick < sim.endTick) s = step(sim, s)
     expect(s.events.map((e) => (e.type === 'goal' ? `goal:${e.team}` : e.type))).toEqual([
-      'pass', 'reception', 'pass', 'reception', 'pass', 'reception', 'pass', 'reception', 'pass', 'goal:home',
+      'pass', 'reception', 'pass', 'reception', 'pass', 'goal:home',
     ])
     expect(s.score).toEqual({ home: 1, away: 0 })
   })

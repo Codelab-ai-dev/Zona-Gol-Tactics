@@ -1,6 +1,6 @@
 import type { AgentAction, AgentState, EntityId, PlayerState } from '@zgt/shared-types'
 import { GOAL_SIZE, ticksToCover, type AgentKick } from '@zgt/simulation-core'
-import { add, clamp01, dist, ground, inside, lerp, norm, rotate, scale, segmentDistance, sub, type P } from './geometry.ts'
+import { add, clamp01, dist, ground, inside, norm, rotate, scale, segmentDistance, sub, type P } from './geometry.ts'
 import { fastestTo, intercept, laneClearance, openness, type Perception, type Possession } from './perception.ts'
 
 /** Los agentes deciden cada 6 ticks (10 Hz a 60 Hz) o antes si su acción deja de tener sentido. */
@@ -15,6 +15,8 @@ export const SHOT_SPEED = 25
 /** Distancia de pase más cómoda, m. */
 export const IDEAL_PASS_DISTANCE = 15
 const MIN_PASS_DISTANCE = 4
+/** En contraataque, un pase que no avanza vale esto de su utilidad. */
+export const COUNTER_BACKPASS_FACTOR = 0.5
 const MAX_PASS_DISTANCE = 40
 /** Profundidad y anchura del área grande, m. */
 const BOX_DEPTH = 16.5
@@ -24,8 +26,8 @@ const BOX_HALF_WIDTH = 20.16
 const ALLOWED: Record<Possession, readonly AgentAction[]> = {
   self: ['hold', 'dribble', 'pass', 'shoot'],
   team: ['support', 'guard'],
-  opponent: ['press', 'mark', 'cover', 'chase', 'guard'],
-  loose: ['chase', 'support', 'cover', 'guard'],
+  opponent: ['press', 'screen', 'mark', 'shape', 'chase', 'guard'],
+  loose: ['chase', 'shape', 'guard'],
   dead: ['idle'],
 }
 
@@ -140,7 +142,11 @@ function pass(p: Perception, mate: PlayerState, keeper: boolean): Option | null 
   const value = 0.3 * lane + 0.2 * open + 0.2 * progress + 0.1 * fit + 0.2 * chance
   // Bajo presión, soltar el balón vale más; un portero siempre prefiere sacarlo jugado.
   const urgency = keeper ? 1 : 0.65 + 0.35 * p.pressure
-  return { action: 'pass', targetPlayer: mate.id, targetPoint: null, utility: value * lane ** 0.5 * urgency, kick: passTo(p, mate) }
+  // Tras recuperar el balón (contraataque) se busca ir hacia delante: el pase atrás vale menos.
+  const counter = p.plan.phase === 'counter' && progress < 0.4 ? COUNTER_BACKPASS_FACTOR : 1
+  // Devolverlo al propio portero es una salida para cuando aprietan, no la primera opción.
+  const toKeeper = mate.role === 'goalkeeper' ? 0.4 + 0.5 * p.pressure : 1
+  return { action: 'pass', targetPlayer: mate.id, targetPoint: null, utility: value * lane ** 0.5 * urgency * counter * toKeeper, kick: passTo(p, mate) }
 }
 
 /** Direcciones de conducción probadas: hacia la portería y abriéndose a ambos lados. */
@@ -189,24 +195,34 @@ function onBall(p: Perception, keeper: boolean): Option[] {
 
 const SUPPORT_ANGLES = [-70, -40, -15, 15, 40, 70]
 const SUPPORT_RADII = [10, 18]
+/** Cuánto pesa no alejarse del puesto propio al ofrecerse (el equipo mantiene su forma). */
+const SLOT_WEIGHT = 0.2
 
-/** Mejor punto para ofrecerse: línea de pase limpia, espacio, avance y no amontonarse. */
+/**
+ * Mejor punto para ofrecerse: línea de pase limpia, espacio, avance, cerca del puesto que la
+ * forma del equipo le da y sin amontonarse. En contraataque el avance pesa el doble.
+ */
 export function supportPoint(p: Perception): P {
   const me = ground(p.self.position)
   const carrier = p.focus ? ground(p.focus.position) : ground(p.ball.position)
+  const slot = p.plan.slots.get(p.self.id) ?? me
   const ahead = { x: p.dir, z: 0 }
-  const candidates: P[] = [me]
+  const candidates: P[] = [me, slot]
   for (const r of SUPPORT_RADII) for (const a of SUPPORT_ANGLES) candidates.push(inside(add(carrier, scale(rotate(ahead, a), r)), p.snapshot.pitch, 3))
+  const progressWeight = p.plan.phase === 'counter' ? 0.3 : 0.15
   let best = me
   let bestScore = -Infinity
   for (const c of candidates) {
     const crowded = p.teammates.some((t) => t.id !== p.focus?.id && dist(t.position, c) < 7)
     const score =
-      0.35 * laneClearance(carrier, c, p.opponents) +
-      0.3 * openness(c, p.opponents) +
-      0.2 * clamp01(((c.x - carrier.x) * p.dir + 5) / 20) +
-      0.15 * (1 - clamp01(dist(me, c) / 25)) -
-      (crowded ? 0.3 : 0)
+      0.3 * laneClearance(carrier, c, p.opponents) +
+      0.25 * openness(c, p.opponents) +
+      progressWeight * clamp01(((c.x - carrier.x) * p.dir + 5) / 20) +
+      SLOT_WEIGHT * (1 - clamp01(dist(c, slot) / 20)) +
+      0.1 * (1 - clamp01(dist(me, c) / 25)) -
+      (crowded ? 0.3 : 0) -
+      // Demasiado cerca del que tiene el balón no es una opción de pase.
+      (dist(c, carrier) < 6 ? 0.3 : 0)
     if (score > bestScore) {
       best = c
       bestScore = score
@@ -217,42 +233,15 @@ export function supportPoint(p: Perception): P {
 
 const support = (p: Perception): Option => ({ action: 'support', targetPlayer: p.focus?.id ?? null, targetPoint: supportPoint(p), utility: 0.5 })
 
+/** Volver a su puesto en la forma del equipo. */
+const shape = (p: Perception, utility: number): Option => ({
+  action: 'shape',
+  targetPlayer: null,
+  targetPoint: p.plan.slots.get(p.self.id) ?? ground(p.self.position),
+  utility,
+})
+
 // ── El rival tiene el balón ──────────────────────────────────────────────────
-
-/** El jugador de campo de mi equipo (agente) más cercano al balón: el que presiona. */
-function presser(p: Perception): PlayerState | null {
-  let best: PlayerState | null = null
-  for (const a of p.teamAgents) {
-    if (a.role === 'goalkeeper') continue
-    if (!best || dist(a.position, p.ball.position) < dist(best.position, p.ball.position)) best = a
-  }
-  return best
-}
-
-/**
- * Reparto de marcas: entre los agentes de campo que no presionan y los rivales sin balón,
- * se emparejan primero los más cercanos (voraz, con desempates por orden). Devuelve el
- * rival que me toca marcar, si alguno.
- */
-export function markAssignment(p: Perception, exclude: EntityId | null): PlayerState | null {
-  const markers = p.teamAgents.filter((a) => a.role !== 'goalkeeper' && a.id !== exclude)
-  const targets = p.opponents.filter((o) => o.id !== p.focus?.id && o.role !== 'goalkeeper')
-  const pairs: { m: number; t: number; d: number }[] = []
-  markers.forEach((m, mi) => targets.forEach((t, ti) => pairs.push({ m: mi, t: ti, d: dist(m.position, t.position) })))
-  pairs.sort((a, b) => a.d - b.d || a.m - b.m || a.t - b.t)
-  const usedM = new Set<number>()
-  const usedT = new Set<number>()
-  for (const { m, t } of pairs) {
-    if (usedM.has(m) || usedT.has(t)) continue
-    usedM.add(m)
-    usedT.add(t)
-    if (markers[m]!.id === p.self.id) return targets[t]!
-  }
-  return null
-}
-
-/** Punto de cobertura: entre el balón y mi portería, más cerca de la portería. */
-export const coverPoint = (p: Perception): P => lerp(p.ownGoal, ground(p.ball.position), 0.4)
 
 /** Si soy el agente de mi equipo que antes llega a un balón suelto o en vuelo. */
 function chaseOption(p: Perception, utility: number): Option | null {
@@ -261,6 +250,7 @@ function chaseOption(p: Perception, utility: number): Option | null {
   return { action: 'chase', targetPlayer: null, targetPoint: fastest.at.point, utility }
 }
 
+/** Sin balón: la tarea que el plan del equipo le da (presionar, cortar, marcar o su puesto). */
 function defend(p: Perception): Option[] {
   const out: Option[] = []
   if (p.ball.owner === null) {
@@ -270,11 +260,11 @@ function defend(p: Perception): Option[] {
     const chase = chaseOption(p, theirs && mine.time < theirs.time ? 0.9 : 0)
     if (chase && chase.utility > 0) out.push(chase)
   }
-  const press = presser(p)
-  if (press?.id === p.self.id) out.push({ action: 'press', targetPlayer: p.focus?.id ?? null, targetPoint: null, utility: 0.8 })
-  const marked = markAssignment(p, press?.id ?? null)
-  if (marked) out.push({ action: 'mark', targetPlayer: marked.id, targetPoint: null, utility: 0.6 })
-  out.push({ action: 'cover', targetPlayer: null, targetPoint: coverPoint(p), utility: 0.4 })
+  const duty = p.plan.duties.get(p.self.id)
+  if (duty?.kind === 'press') out.push({ action: 'press', targetPlayer: duty.target, targetPoint: null, utility: 0.8 })
+  if (duty?.kind === 'screen') out.push({ action: 'screen', targetPlayer: duty.target, targetPoint: null, utility: 0.7 })
+  if (duty?.kind === 'mark') out.push({ action: 'mark', targetPlayer: duty.target, targetPoint: null, utility: 0.6 })
+  out.push(shape(p, 0.45))
   return out
 }
 
@@ -285,11 +275,7 @@ function loose(p: Perception): Option[] {
   const out: Option[] = []
   const chase = chaseOption(p, 0.9)
   if (chase) out.push(chase)
-  // Si el rival llega antes, a cubrir; si no, a ofrecerse para cuando lo tengamos.
-  const ours = fastestTo(p.teamAgents, p.ball, p.dt)
-  const theirs = fastestTo(p.opponents, p.ball, p.dt)
-  const weFirst = ours !== null && (theirs === null || ours.at.time <= theirs.at.time)
-  out.push(weFirst ? support(p) : { action: 'cover', targetPlayer: null, targetPoint: coverPoint(p), utility: 0.4 })
+  out.push(shape(p, 0.4))
   return out
 }
 
@@ -302,7 +288,7 @@ export function guardPoint(p: Perception): P {
   const out = Math.min(5, 1 + 0.12 * d)
   const point = add(p.ownGoal, scale(norm(sub(ball, p.ownGoal)), out))
   const depth = Math.abs(point.x - p.ownGoal.x)
-  return { x: p.ownGoal.x + p.dir * Math.min(5.5, Math.max(0.5, depth)), z:Math.min(GOAL_SIZE.width / 2, Math.max(-GOAL_SIZE.width / 2, point.z)) }
+  return { x: p.ownGoal.x + p.dir * Math.min(5.5, Math.max(0.5, depth)), z: Math.min(GOAL_SIZE.width / 2, Math.max(-GOAL_SIZE.width / 2, point.z)) }
 }
 
 const guard = (p: Perception): Option => ({ action: 'guard', targetPlayer: null, targetPoint: guardPoint(p), utility: 0.5 })

@@ -55,6 +55,29 @@ test.describe('inteligencia de jugadores', () => {
     expect(errors).toEqual([])
   })
 
+  test('en el 6v6 se ven las fases de cada equipo y la transición tras un robo', async ({ page }) => {
+    test.setTimeout(120_000)
+    const errors = await openStudio(page)
+    await page.getByLabel('Escena', { exact: true }).selectOption('team-6v6')
+    const phases = page.locator('.phases')
+    await expect(phases).toHaveText('Local: ataque · Visitante: defensa')
+
+    // Doce agentes: la lista de acciones empieza plegada para no tapar el campo.
+    const agents = page.getByRole('list', { name: 'Qué hace cada jugador con IA' })
+    await expect(agents).toHaveCount(0)
+    const toggle = page.getByRole('button', { name: 'Ver qué hace cada jugador (12)' })
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    await toggle.click()
+    await expect(agents.getByRole('listitem')).toHaveCount(12)
+
+    await page.getByLabel('Velocidad').selectOption('4')
+    await page.getByRole('button', { name: 'Reproducir', exact: true }).last().click()
+    // Primer robo del visitante: el local contrapresiona y el visitante contraataca.
+    await expect(phases).toHaveText('Local: contrapresión · Visitante: contraataque', { timeout: 60_000 })
+    await expect(page.locator('.scoreline .event')).toContainText('roba el balón')
+    expect(errors).toEqual([])
+  })
+
   test('en el editor un jugador pasa de guion a IA y pierde su ruta', async ({ page }) => {
     await openStudio(page)
     await page.getByRole('button', { name: 'Editar', exact: true }).click()

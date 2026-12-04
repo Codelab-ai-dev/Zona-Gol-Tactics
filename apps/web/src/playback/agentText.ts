@@ -20,8 +20,10 @@ export function agentText(agent: AgentState, players: readonly PlayerBase[]): st
       return agent.targetPlayer ? `presiona a ${number(agent.targetPlayer)}` : 'presiona'
     case 'mark':
       return `marca a ${number(agent.targetPlayer)}`
-    case 'cover':
-      return 'cubre'
+    case 'screen':
+      return `corta el pase a ${number(agent.targetPlayer)}`
+    case 'shape':
+      return 'en su puesto'
     case 'chase':
       return 'va al balón'
     case 'guard':

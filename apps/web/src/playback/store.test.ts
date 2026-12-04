@@ -1,4 +1,5 @@
-import { createSimulation, testScenario } from '@zgt/simulation-core'
+import { playerAgent } from '@zgt/player-ai'
+import { createSimulation, teamScenario, testScenario } from '@zgt/simulation-core'
 import { describe, expect, it, vi } from 'vitest'
 import { PlaybackStore } from './store.ts'
 
@@ -78,5 +79,11 @@ describe('PlaybackStore', () => {
     store.frame(DT)
     expect(store.getView()).toMatchObject({ tick: 0, status: 'paused', speed: 2 })
     expect(store.renderSnapshot()).toBe(other.initial)
+  })
+
+  it('con agentes, la vista incluye la fase de cada equipo; sin agentes, no', () => {
+    expect(make().getView().phases).toBeNull()
+    const store = new PlaybackStore(createSimulation(teamScenario, { agents: playerAgent }))
+    expect(store.getView().phases).toEqual({ home: 'attack', away: 'defend' })
   })
 })

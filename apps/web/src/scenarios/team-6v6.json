@@ -1,0 +1,172 @@
+{
+  "schemaVersion": 1,
+  "id": "team-6v6",
+  "name": "6v6 con IA",
+  "pitch": {
+    "length": 105,
+    "width": 68
+  },
+  "simulation": {
+    "timestep": 0.016666666666666666,
+    "seed": 42
+  },
+  "players": [
+    {
+      "id": "home-1",
+      "team": "home",
+      "number": 1,
+      "role": "goalkeeper",
+      "position": {
+        "x": -50,
+        "y": 0,
+        "z": 0
+      },
+      "controller": "agent"
+    },
+    {
+      "id": "home-4",
+      "team": "home",
+      "number": 4,
+      "role": "outfield",
+      "position": {
+        "x": -30,
+        "y": 0,
+        "z": -10
+      },
+      "controller": "agent"
+    },
+    {
+      "id": "home-5",
+      "team": "home",
+      "number": 5,
+      "role": "outfield",
+      "position": {
+        "x": -30,
+        "y": 0,
+        "z": 10
+      },
+      "controller": "agent"
+    },
+    {
+      "id": "home-6",
+      "team": "home",
+      "number": 6,
+      "role": "outfield",
+      "position": {
+        "x": -15,
+        "y": 0,
+        "z": -14
+      },
+      "controller": "agent"
+    },
+    {
+      "id": "home-8",
+      "team": "home",
+      "number": 8,
+      "role": "outfield",
+      "position": {
+        "x": -15,
+        "y": 0,
+        "z": 14
+      },
+      "controller": "agent"
+    },
+    {
+      "id": "home-9",
+      "team": "home",
+      "number": 9,
+      "role": "outfield",
+      "position": {
+        "x": -1.5,
+        "y": 0,
+        "z": 0
+      },
+      "controller": "agent"
+    },
+    {
+      "id": "away-1",
+      "team": "away",
+      "number": 1,
+      "role": "goalkeeper",
+      "position": {
+        "x": 50,
+        "y": 0,
+        "z": 0
+      },
+      "controller": "agent"
+    },
+    {
+      "id": "away-2",
+      "team": "away",
+      "number": 2,
+      "role": "outfield",
+      "position": {
+        "x": 30,
+        "y": 0,
+        "z": -10
+      },
+      "controller": "agent"
+    },
+    {
+      "id": "away-3",
+      "team": "away",
+      "number": 3,
+      "role": "outfield",
+      "position": {
+        "x": 30,
+        "y": 0,
+        "z": 10
+      },
+      "controller": "agent"
+    },
+    {
+      "id": "away-7",
+      "team": "away",
+      "number": 7,
+      "role": "outfield",
+      "position": {
+        "x": 15,
+        "y": 0,
+        "z": -14
+      },
+      "controller": "agent"
+    },
+    {
+      "id": "away-10",
+      "team": "away",
+      "number": 10,
+      "role": "outfield",
+      "position": {
+        "x": 15,
+        "y": 0,
+        "z": 14
+      },
+      "controller": "agent"
+    },
+    {
+      "id": "away-11",
+      "team": "away",
+      "number": 11,
+      "role": "outfield",
+      "position": {
+        "x": 10,
+        "y": 0,
+        "z": 0
+      },
+      "controller": "agent"
+    }
+  ],
+  "ball": {
+    "position": {
+      "x": -0.8,
+      "y": 0.11,
+      "z": 0
+    },
+    "velocity": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "owner": "home-9"
+  }
+}

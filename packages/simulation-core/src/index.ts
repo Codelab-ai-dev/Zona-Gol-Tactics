@@ -67,4 +67,4 @@ export {
   type Simulation,
   type SimulationOptions,
 } from './world.ts'
-export { aiScenario, scenarioWithoutBallScript, testScenario } from './fixtures.ts'
+export { aiScenario, scenarioWithoutBallScript, teamScenario, testScenario } from './fixtures.ts'

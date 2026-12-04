@@ -1,11 +1,14 @@
 import type { PlayerBase } from '@zgt/shared-types'
-import { useSyncExternalStore } from 'react'
+import { useId, useState, useSyncExternalStore } from 'react'
 import { KITS, playerAppearance } from '../players/appearance.ts'
 import { agentText } from './agentText.ts'
+import { PHASE_TEXT } from './phaseText.ts'
 import { eventText } from './eventText.ts'
 import type { PlaybackStore } from './store.ts'
 
 export const SPEEDS = [0.25, 0.5, 1, 2, 4] as const
+/** Con más agentes que esto, la lista de acciones empieza plegada. */
+const COLLAPSE_AGENTS_ABOVE = 6
 
 const fmt = (seconds: number) => seconds.toFixed(2).replace('.', ',')
 
@@ -13,6 +16,10 @@ const fmt = (seconds: number) => seconds.toFixed(2).replace('.', ',')
 export function PlaybackControls({ store, players }: { store: PlaybackStore; players: readonly PlayerBase[] }) {
   const view = useSyncExternalStore(store.subscribe, store.getView)
   const playing = view.status === 'playing'
+  const listId = useId()
+  // Con muchos agentes la lista taparía el campo: empieza plegada (null = según el tamaño).
+  const [showAgents, setShowAgents] = useState<boolean | null>(null)
+  const agentsOpen = showAgents ?? view.agents.length <= COLLAPSE_AGENTS_ABOVE
   return (
     <div className="playback">
       <div className="view-buttons" role="group" aria-label="Reproducción">
@@ -48,8 +55,18 @@ export function PlaybackControls({ store, players }: { store: PlaybackStore; pla
           {eventText(view.lastEvent, players)}
         </span>
       </span>
-      {view.agents.length ? (
-        <ul className="agents" aria-label="Qué hace cada jugador con IA">
+      {view.phases ? (
+        <p className="phases">
+          {KITS.home.label}: <strong>{PHASE_TEXT[view.phases.home]}</strong> · {KITS.away.label}: <strong>{PHASE_TEXT[view.phases.away]}</strong>
+        </p>
+      ) : null}
+      {view.agents.length > COLLAPSE_AGENTS_ABOVE ? (
+        <button type="button" className="agents-toggle" aria-expanded={agentsOpen} aria-controls={listId} onClick={() => setShowAgents(!agentsOpen)}>
+          {agentsOpen ? 'Ocultar' : 'Ver'} qué hace cada jugador ({view.agents.length})
+        </button>
+      ) : null}
+      {view.agents.length && agentsOpen ? (
+        <ul id={listId} className="agents" aria-label="Qué hace cada jugador con IA">
           {view.agents.map((a) => {
             const player = players.find((p) => p.id === a.id)
             if (!player) return null

@@ -1,5 +1,6 @@
 import type { EntityId, Scenario } from '@zgt/shared-types'
-import { Fragment, useId } from 'react'
+import { formationLines, type Line } from '@zgt/player-ai'
+import { Fragment, useId, useMemo } from 'react'
 import { KITS, playerAppearance } from '../players/appearance.ts'
 import { describeError, errorsAt } from './describeError.ts'
 import { NumberField } from './NumberField.tsx'
@@ -33,6 +34,13 @@ interface Props {
 
 const POINT = '__point__'
 
+const LINE_TEXT: Record<Line, string> = {
+  goalkeeper: 'portería',
+  defender: 'defensa',
+  midfielder: 'medio',
+  forward: 'delantera',
+}
+
 /** Panel lateral del modo edición: jugadores, ruta del seleccionado, balón y pases. */
 export function EditorPanel({ scenario, errors, selected, onSelect, edit, canUndo, canRedo, onUndo, onRedo, onDone }: Props) {
   const summaryId = useId()
@@ -40,6 +48,7 @@ export function EditorPanel({ scenario, errors, selected, onSelect, edit, canUnd
   const player = index >= 0 ? scenario.players[index]! : null
   const valid = errors.length === 0
   const at = (...paths: string[]) => errorsAt(errors, ...paths)
+  const lines = useMemo(() => formationLines(scenario.players), [scenario.players])
 
   return (
     <aside className="editor" aria-label="Editor de escenario">
@@ -116,7 +125,7 @@ export function EditorPanel({ scenario, errors, selected, onSelect, edit, canUnd
               </select>
               <p id="ed-controller-hint" className="field__hint">
                 {player.controller === 'agent'
-                  ? 'Decide solo: percibe la jugada, elige qué hacer y se mueve. No tiene ruta.'
+                  ? `Decide solo: percibe la jugada, elige qué hacer y se mueve. No tiene ruta. Línea: ${LINE_TEXT[lines.get(player.id) ?? 'midfielder']} (según su posición inicial, que es su puesto en la formación).`
                   : 'Sigue la ruta de abajo y los pases programados.'}
               </p>
             </div>
