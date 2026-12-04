@@ -1,4 +1,21 @@
 export {
+  AGENT_DRIBBLE_SPEED,
+  AGENT_MAX_ACCEL,
+  AGENT_MAX_SPEED,
+  initialAgentState,
+  integrateAgent,
+  INTERCEPT_RADIUS,
+  sanitizeKick,
+  TACKLE_RADIUS,
+  TACKLE_RECOVERY_TICKS,
+  TOUCH_COOLDOWN_TICKS,
+  type AgentContext,
+  type AgentController,
+  type AgentDecision,
+  type AgentIntent,
+  type AgentKick,
+} from './agents.ts'
+export {
   BALL_RADIUS,
   DRAG,
   DRIBBLE_DISTANCE,
@@ -48,5 +65,6 @@ export {
   step,
   type CompiledPass,
   type Simulation,
+  type SimulationOptions,
 } from './world.ts'
-export { scenarioWithoutBallScript, testScenario } from './fixtures.ts'
+export { aiScenario, scenarioWithoutBallScript, testScenario } from './fixtures.ts'

@@ -83,7 +83,9 @@ describe('snapshots', () => {
     const s = createInitialSnapshot(testScenario)
     expect(s.tick).toBe(0)
     // El snapshot lleva el estado, no el guion.
-    expect(s.players).toEqual(testScenario.players.map((p) => ({ id: p.id, team: p.team, number: p.number, role: p.role, position: p.position })))
+    expect(s.players).toEqual(testScenario.players.map((p) => ({ id: p.id, team: p.team, number: p.number, role: p.role, position: p.position, velocity: { x: 0, y: 0, z: 0 } })))
+    expect(s.agents).toEqual([])
+    expect(s.ball.lastTouch).toEqual({ player: testScenario.ball.owner, tick: 0 })
     expect(s.players).not.toBe(testScenario.players)
     expect(Object.isFrozen(s.players[0]?.position)).toBe(true)
   })

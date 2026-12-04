@@ -11,6 +11,7 @@ import {
   removeKeyframe,
   removePass,
   setBallOwner,
+  setController,
   setKeyframe,
   setPass,
 } from './operations.ts'
@@ -76,6 +77,19 @@ describe('operaciones del editor', () => {
     expect(valid(next)).toBe(true)
     for (let i = 0; i < 4; i++) next = removePass(next, 0)
     expect('passes' in next).toBe(false)
+  })
+
+  it('pasar a IA quita la ruta; volver al guion lo deja quieto; ambos son válidos', () => {
+    const ai = setController(s, 'home-7', 'agent')
+    expect(player(ai, 'home-7')).toMatchObject({ controller: 'agent' })
+    expect(player(ai, 'home-7').path).toBeUndefined()
+    expect(valid(ai)).toBe(true)
+    const back = setController(ai, 'home-7', 'script')
+    expect('controller' in player(back, 'home-7')).toBe(false)
+    expect(player(back, 'home-7').path).toBeUndefined()
+    expect(valid(back)).toBe(true)
+    // Elegir el control que ya tiene no cambia nada.
+    expect(setController(s, 'home-7', 'script')).toEqual(s)
   })
 
   it('ids inexistentes o índices fuera de rango no cambian nada', () => {

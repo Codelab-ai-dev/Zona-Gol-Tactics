@@ -1,6 +1,7 @@
-import type { PlayerState } from '@zgt/shared-types'
+import type { PlayerBase } from '@zgt/shared-types'
 import { useSyncExternalStore } from 'react'
-import { KITS } from '../players/appearance.ts'
+import { KITS, playerAppearance } from '../players/appearance.ts'
+import { agentText } from './agentText.ts'
 import { eventText } from './eventText.ts'
 import type { PlaybackStore } from './store.ts'
 
@@ -9,7 +10,7 @@ export const SPEEDS = [0.25, 0.5, 1, 2, 4] as const
 const fmt = (seconds: number) => seconds.toFixed(2).replace('.', ',')
 
 /** Controles de reproducción. Las órdenes van a la cola del store; el núcleo las aplica entre ticks. */
-export function PlaybackControls({ store, players }: { store: PlaybackStore; players: readonly PlayerState[] }) {
+export function PlaybackControls({ store, players }: { store: PlaybackStore; players: readonly PlayerBase[] }) {
   const view = useSyncExternalStore(store.subscribe, store.getView)
   const playing = view.status === 'playing'
   return (
@@ -47,6 +48,23 @@ export function PlaybackControls({ store, players }: { store: PlaybackStore; pla
           {eventText(view.lastEvent, players)}
         </span>
       </span>
+      {view.agents.length ? (
+        <ul className="agents" aria-label="Qué hace cada jugador con IA">
+          {view.agents.map((a) => {
+            const player = players.find((p) => p.id === a.id)
+            if (!player) return null
+            const look = playerAppearance(player)
+            return (
+              <li key={a.id} className={`chip--${look.badge}`} style={{ ['--kit' as string]: look.badgeColor, ['--kit-text' as string]: look.numberColor }}>
+                <span className="chip__badge" role="img" aria-label={look.label}>
+                  <span aria-hidden="true">{player.number}</span>
+                </span>
+                <span>{agentText(a, players)}</span>
+              </li>
+            )
+          })}
+        </ul>
+      ) : null}
     </div>
   )
 }

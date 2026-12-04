@@ -36,6 +36,39 @@ test.describe('reproducción', () => {
   })
 })
 
+test.describe('inteligencia de jugadores', () => {
+  test('en la escena con IA los jugadores deciden solos y la jugada acaba en gol', async ({ page }) => {
+    // La jugada dura 16,5 s simulados; con WebGL por software y varios workers el reloj real va más lento.
+    test.setTimeout(120_000)
+    const errors = await openStudio(page)
+    await page.getByLabel('Escena', { exact: true }).selectOption('ai-3v2')
+    await expect(hud(page)).toContainText('3v2 con IA')
+    const agents = page.getByRole('list', { name: 'Qué hace cada jugador con IA' })
+    await expect(agents.getByRole('listitem')).toHaveCount(6)
+    await expect(agents).toContainText('espera')
+
+    await page.getByLabel('Velocidad').selectOption('4')
+    await page.getByRole('button', { name: 'Reproducir', exact: true }).last().click()
+    await expect(agents).toContainText('protege la portería')
+    await expect(agents).toContainText(/presiona a \d+/)
+    await expect(page.locator('.scoreline')).toContainText('Local 1 – 0 Visitante', { timeout: 90_000 })
+    expect(errors).toEqual([])
+  })
+
+  test('en el editor un jugador pasa de guion a IA y pierde su ruta', async ({ page }) => {
+    await openStudio(page)
+    await page.getByRole('button', { name: 'Editar', exact: true }).click()
+    await page.getByRole('button', { name: 'Local 9' }).click()
+    await expect(page.getByRole('group', { name: 'Ruta' })).toBeVisible()
+    await page.getByLabel('Lo mueve').selectOption('agent')
+    await expect(page.getByRole('group', { name: 'Ruta' })).toHaveCount(0)
+    await expect(page.locator('.editor__status')).toHaveText('Escenario válido')
+    await page.getByRole('button', { name: 'Deshacer' }).click()
+    await expect(page.getByLabel('Lo mueve')).toHaveValue('script')
+    await expect(page.getByRole('group', { name: 'Ruta' })).toBeVisible()
+  })
+})
+
 test.describe('importar y exportar', () => {
   test('ida y vuelta: lo exportado es el escenario y se vuelve a importar', async ({ page }, testInfo) => {
     await openStudio(page)

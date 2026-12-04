@@ -39,6 +39,7 @@ const FIELD_NAMES: Record<string, string> = {
   position: 'posición',
   velocity: 'velocidad',
   owner: 'dueño',
+  controller: 'control',
   time: 'tiempo',
   speed: 'velocidad',
   to: 'destino',

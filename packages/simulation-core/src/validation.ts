@@ -28,7 +28,7 @@ const FIELDS = {
   scenario: ['schemaVersion', 'id', 'name', 'pitch', 'simulation', 'players', 'ball', 'passes'],
   pitch: ['length', 'width'],
   simulation: ['timestep', 'seed'],
-  player: ['id', 'team', 'number', 'role', 'position', 'path'],
+  player: ['id', 'team', 'number', 'role', 'position', 'path', 'controller'],
   vector: ['x', 'y', 'z'],
   keyframe: ['time', 'x', 'z'],
   ball: ['position', 'velocity', 'owner'],
@@ -195,6 +195,11 @@ export function validateScenario(input: unknown): ValidationResult {
       }
       checkVector(p.position, `${path}.position`, errors)
       checkPath(p.path, p.position, `${path}.path`, pathCtx, errors)
+      if (p.controller !== undefined && p.controller !== 'script' && p.controller !== 'agent') {
+        errors.push(`${path}.controller: "script" o "agent"`)
+      } else if (p.controller === 'agent' && Array.isArray(p.path) && p.path.length > 0) {
+        errors.push(`${path}.path: un jugador con controller "agent" no tiene ruta`)
+      }
     })
   }
 

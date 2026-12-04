@@ -128,7 +128,7 @@ export function EditLayer({ scenario, selected, onSelect, edit }: Props) {
       })}
 
       <group onPointerDown={(e) => beginDrag(e, { kind: 'ball' })} onPointerOver={() => hover('grab')} onPointerOut={() => hover('')}>
-        <BallMesh ball={{ position: scenario.ball.position, velocity: scenario.ball.velocity, owner: null, receiver: null, inPlay: true }} />
+        <BallMesh ball={scenario.ball} />
         {/* Zona de agarre mayor que el balón (11 cm), invisible. */}
         <mesh position={[scenario.ball.position.x, 0.4, scenario.ball.position.z]}>
           <sphereGeometry args={[0.6, 12, 8]} />

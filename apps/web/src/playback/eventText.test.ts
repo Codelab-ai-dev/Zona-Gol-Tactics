@@ -16,5 +16,7 @@ describe('eventText', () => {
     expect(eventText({ type: 'goal', tick: 1, team: 'home' }, players)).toBe('¡Gol! (Local)')
     expect(eventText({ type: 'out', tick: 1, line: 'touch' }, players)).toBe('Fuera de banda')
     expect(eventText({ type: 'out', tick: 1, line: 'goal' }, players)).toBe('Fuera de fondo')
+    expect(eventText({ type: 'interception', tick: 1, player: 'away-4' }, players)).toBe('Intercepta 4')
+    expect(eventText({ type: 'tackle', tick: 1, player: 'away-5', from: 'home-9' }, players)).toBe('5 roba el balón a 9')
   })
 })

@@ -44,7 +44,8 @@ export function createPlayback(simulation: Simulation): Playback {
   })
 }
 
-const finishedAt = (sim: Simulation, s: WorldSnapshot) => s.tick >= sim.endTick && ballSettled(sim, s)
+// Con agentes, ballSettled ya incluye el límite de duración: la jugada acaba con gol, fuera o al agotarse.
+const finishedAt = (sim: Simulation, s: WorldSnapshot) => (sim.agentIds.length > 0 || s.tick >= sim.endTick) && ballSettled(sim, s)
 
 /** No queda nada por reproducir: el guion terminó y el balón está quieto (o fuera de juego). */
 export const isFinished = (p: Playback) => finishedAt(p.simulation, p.current)

@@ -1,4 +1,4 @@
-import type { PlayerState } from '@zgt/shared-types'
+import type { PlayerBase } from '@zgt/shared-types'
 import { useEffect, useMemo, type Ref } from 'react'
 import type { Group } from 'three'
 import { badgeKey, BODY, playerAppearance } from './appearance.ts'
@@ -15,7 +15,7 @@ const RING_Y = 0.02
  * La posición inicial sale de `player`; durante la reproducción se actualiza por `ref`
  * en cada cuadro, sin volver a renderizar el componente.
  */
-export function PlayerMesh({ player, ref }: { player: PlayerState; ref?: Ref<Group> }) {
+export function PlayerMesh({ player, ref }: { player: PlayerBase; ref?: Ref<Group> }) {
   const a = playerAppearance(player)
   const key = badgeKey(a)
   // La textura solo se regenera si cambia lo que muestra (equipo, rol o dorsal).
