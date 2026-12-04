@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "id": "analytics-control",
+  "name": "Análisis: control del espacio",
+  "pitch": {
+    "length": 105,
+    "width": 68
+  },
+  "simulation": {
+    "timestep": 0.016666666666666666,
+    "seed": 42
+  },
+  "players": [
+    {
+      "id": "home-6",
+      "team": "home",
+      "number": 6,
+      "role": "outfield",
+      "position": {
+        "x": -25,
+        "y": 0,
+        "z": -15
+      }
+    },
+    {
+      "id": "away-6",
+      "team": "away",
+      "number": 6,
+      "role": "outfield",
+      "position": {
+        "x": 25,
+        "y": 0,
+        "z": 15
+      }
+    }
+  ],
+  "ball": {
+    "position": {
+      "x": 0,
+      "y": 0.11,
+      "z": 0
+    },
+    "velocity": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    }
+  }
+}

@@ -1,6 +1,8 @@
 import type { EntityId, Scenario } from '@zgt/shared-types'
 import { validateScenario } from '@zgt/simulation-core'
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ChangeEvent } from 'react'
+import type { Layers } from './analytics/AnalyticsOverlays.tsx'
+import { AnalyticsPanel } from './analytics/AnalyticsPanel.tsx'
 import { EditorPanel } from './editor/EditorPanel.tsx'
 import { downloadScenario, readScenarioFile, scenarioFileName } from './editor/files.ts'
 import { createHistory, historyReducer, type History, type HistoryAction } from './editor/history.ts'
@@ -56,6 +58,9 @@ function Studio({ initial, store }: { initial: Scenario; store: PlaybackStore })
   // Derivado: si el jugador elegido ya no existe (otro escenario importado), no hay selección.
   const selected = draft.players.some((p) => p.id === picked) ? picked : null
   const [notice, setNotice] = useState<Notice | null>(null)
+  const [analysisOpen, setAnalysisOpen] = useState(false)
+  // Las capas siguen visibles con el panel plegado: así se ve el campo entero sin la tabla.
+  const [layers, setLayers] = useState<Layers>({ control: false, lanes: false })
   const [camera, setCamera] = useState<{ preset: CameraPreset; request: number }>({ preset: 'oblique', request: 0 })
   /** Escenario que tiene cargado el reproductor. */
   const loaded = useRef<Scenario>(initial)
@@ -163,6 +168,7 @@ function Studio({ initial, store }: { initial: Scenario; store: PlaybackStore })
         edit={edit}
         cameraPreset={camera.preset}
         cameraRequest={camera.request}
+        layers={layers}
       />
       <header className="hud">
         <strong>Zona Gol Tactics</strong>
@@ -238,6 +244,10 @@ function Studio({ initial, store }: { initial: Scenario; store: PlaybackStore })
         <small>{mode === 'play' ? 'Espacio: reproducir/pausar · →: paso · R: reiniciar · E: editar' : 'E: probar jugada · ⌘/Ctrl+Z: deshacer'}</small>
         <small>Arrastrar: rotar · Clic derecho: desplazar · Rueda: zoom</small>
       </header>
+
+      {mode === 'play' ? (
+        <AnalyticsPanel store={store} open={analysisOpen} onToggle={() => setAnalysisOpen((o) => !o)} layers={layers} onLayers={setLayers} />
+      ) : null}
 
       {mode === 'edit' ? (
         <EditorPanel

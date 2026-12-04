@@ -42,3 +42,31 @@ export async function toScreen(canvas: Locator, preset: CameraPreset, x: number,
 
 /** Fichero en memoria para `setInputFiles`. */
 export const jsonFile = (name: string, content: string) => ({ name, mimeType: 'application/json', buffer: Buffer.from(content) })
+
+/**
+ * Color medio (RGB 0–255) de un cuadro de 5×5 píxeles del canvas alrededor de cada punto de
+ * pantalla. La captura se decodifica en el propio navegador (sin dependencias de imagen).
+ */
+export async function canvasColors(page: Page, canvas: Locator, points: { x: number; y: number }[]) {
+  const box = (await canvas.boundingBox())!
+  // page.screenshot con recorte: locator.screenshot espera a que el canvas sea «estable» entre
+  // frames, y con SwiftShader y el bucle de render esa espera puede no terminar nunca.
+  const png = (await page.screenshot({ clip: box })).toString('base64')
+  const local = points.map((p) => ({ x: Math.round(p.x - box.x), y: Math.round(p.y - box.y) }))
+  return page.evaluate(
+    async ({ png, local }) => {
+      const blob = await (await fetch(`data:image/png;base64,${png}`)).blob()
+      const bitmap = await createImageBitmap(blob)
+      const c = new OffscreenCanvas(bitmap.width, bitmap.height)
+      const ctx = c.getContext('2d')!
+      ctx.drawImage(bitmap, 0, 0)
+      return local.map(({ x, y }) => {
+        const d = ctx.getImageData(x - 2, y - 2, 5, 5).data
+        const sum = [0, 0, 0]
+        for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) sum[k]! += d[i + k]!
+        return sum.map((v) => v / 25) as [number, number, number]
+      })
+    },
+    { png, local },
+  )
+}

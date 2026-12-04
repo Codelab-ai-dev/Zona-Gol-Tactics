@@ -24,6 +24,7 @@
   "dependencies": {
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
+    "@zgt/analytics": "workspace:*",
     "@zgt/player-ai": "workspace:*",
     "@zgt/shared-types": "workspace:*",
     "@zgt/simulation-core": "workspace:*",

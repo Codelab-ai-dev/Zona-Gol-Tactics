@@ -82,6 +82,12 @@ export class PlaybackStore {
   /** Snapshot inicial de la simulación cargada: qué entidades existen. */
   initialSnapshot = (): WorldSnapshot => this.#playback.simulation.initial
 
+  /** Snapshot del tick actual (sin interpolar): el que se analiza. */
+  currentSnapshot = (): WorldSnapshot => this.#playback.current
+
+  /** Paso fijo de la simulación cargada, s. */
+  timestep = (): number => this.#playback.simulation.timestep
+
   /** Snapshot a dibujar en este cuadro (interpolado entre ticks mientras se reproduce). */
   renderSnapshot(): WorldSnapshot {
     return renderSnapshot(this.#playback)

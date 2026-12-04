@@ -1,5 +1,6 @@
 import { Canvas } from '@react-three/fiber'
 import type { EntityId, Scenario } from '@zgt/shared-types'
+import { AnalyticsOverlays, type Layers } from './analytics/AnalyticsOverlays.tsx'
 import { EditLayer, type DragEdit } from './editor/EditLayer.tsx'
 import type { CameraPreset } from './pitch/camera.ts'
 import { CameraRig } from './pitch/CameraRig.tsx'
@@ -22,13 +23,15 @@ interface Props {
   edit: DragEdit
   cameraPreset: CameraPreset
   cameraRequest: number
+  /** Capas de análisis visibles durante la reproducción. */
+  layers: Layers
 }
 
 /**
  * Escena: cancha reglamentaria (ZGT-002), jugadores y balón (ZGT-003) animados por la
  * reproducción del núcleo (ZGT-004/005) o, en modo edición, el estado inicial editable (ZGT-006).
  */
-export function TestScene({ mode, draft, store, selected, onSelect, edit, cameraPreset, cameraRequest }: Props) {
+export function TestScene({ mode, draft, store, selected, onSelect, edit, cameraPreset, cameraRequest, layers }: Props) {
   const { pitch } = draft
   return (
     <div className="stage">
@@ -42,7 +45,10 @@ export function TestScene({ mode, draft, store, selected, onSelect, edit, camera
 
       {mode === 'play' ? (
         // Al cambiar de simulación (key), las entidades se vuelven a montar con sus nuevos ids.
-        <SimulationView key={store.simulationKey()} store={store} initial={store.initialSnapshot()} />
+        <>
+          <SimulationView key={store.simulationKey()} store={store} initial={store.initialSnapshot()} />
+          <AnalyticsOverlays key={`analytics-${store.simulationKey()}`} store={store} layers={layers} />
+        </>
       ) : (
         <EditLayer scenario={draft} selected={selected} onSelect={onSelect} edit={edit} />
       )}

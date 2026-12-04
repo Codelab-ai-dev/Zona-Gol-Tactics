@@ -620,3 +620,153 @@ body {
     bottom: calc(48vh + var(--space-2));
   }
 }
+
+/* ---------- Panel de análisis (ZGT-009): abajo a la izquierda, plegable ---------- */
+.analysis {
+  position: absolute;
+  bottom: 16px;
+  left: 16px;
+  max-width: 340px;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+  background: var(--panel-bg);
+  color: var(--text);
+  font-size: 13px;
+}
+
+.analysis__toggle {
+  padding: 4px 10px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius);
+  background: var(--control-bg);
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.analysis__count {
+  font-weight: normal;
+  color: var(--text-muted);
+}
+
+.analysis__toggle::after {
+  content: ' ▸';
+}
+
+.analysis__toggle[aria-expanded='true']::after {
+  content: ' ▾';
+}
+
+.analysis__toggle:focus-visible,
+.analysis input:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.analysis__body {
+  margin-top: var(--space-2);
+}
+
+.analysis__layers {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius);
+}
+
+.analysis__layers legend {
+  padding: 0 var(--space-1);
+  color: var(--text-muted);
+}
+
+.analysis__layers label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  cursor: pointer;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0 0 var(--space-1) 24px;
+  padding: 0;
+  list-style: none;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  opacity: 0.85;
+}
+
+/* Muestra de línea sobre fondo de césped, con el mismo trazo que en el campo. */
+.lane-swatch {
+  width: 28px;
+  height: 10px;
+  border-radius: 2px;
+  background: #15803d linear-gradient(var(--lane), var(--lane)) center / 100% 3px no-repeat;
+}
+
+.lane-swatch--risky {
+  background: #15803d repeating-linear-gradient(90deg, var(--lane) 0 9px, transparent 9px 14px) center / 100% 3px no-repeat;
+}
+
+.lane-swatch--blocked {
+  background: #15803d repeating-linear-gradient(90deg, var(--lane) 0 3px, transparent 3px 6px) center / 100% 3px no-repeat;
+}
+
+.metrics {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.metrics caption {
+  margin-bottom: var(--space-1);
+  color: var(--text-muted);
+  text-align: left;
+}
+
+.metrics th,
+.metrics td {
+  padding: 3px 4px;
+  border-bottom: 1px solid rgba(51, 65, 85, 0.6);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.metrics th[scope='row'] {
+  font-weight: normal;
+  text-align: left;
+  color: var(--text-muted);
+  white-space: normal;
+}
+
+.metrics thead th {
+  color: var(--text);
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  .analysis {
+    max-width: calc(100vw - 32px);
+  }
+}

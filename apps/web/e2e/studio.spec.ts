@@ -1,7 +1,9 @@
 import { expect, test } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import testScene from '../src/scenarios/test-scene.json' with { type: 'json' }
-import { clock, hud, jsonFile, openStudio, tick, toScreen } from './helpers.ts'
+import controlFixture from './fixtures/analytics-control.json' with { type: 'json' }
+import lanesFixture from './fixtures/analytics-lanes.json' with { type: 'json' }
+import { canvasColors, clock, hud, jsonFile, openStudio, tick, toScreen } from './helpers.ts'
 
 test.describe('reproducción', () => {
   test('la jugada 3v2 se reproduce hasta el gol y R vuelve al inicio', async ({ page }) => {
@@ -188,5 +190,82 @@ test.describe('editor', () => {
       { time: 5, x: 36, z: -3 },
       { time: 7, x: 36, z: -3 },
     ])
+  })
+})
+
+test.describe('análisis táctico', () => {
+  /** Carga un fixture sintético por el importador y deja la vista cenital. */
+  async function loadFixture(page: import('@playwright/test').Page, name: string, fixture: unknown) {
+    await page.locator('input[type=file]').setInputFiles(jsonFile(`${name}.json`, JSON.stringify(fixture)))
+    await expect(page.locator('.notice--ok')).toContainText('Importado')
+    await page.locator('canvas').click({ position: { x: 5, y: 5 } })
+    await page.keyboard.press('2')
+    // El encuadre de la cámara se anima: se espera a que termine.
+    await page.waitForTimeout(1200)
+  }
+
+  test('el control del espacio pinta cada zona del color de quien llega antes (fixture sintético)', async ({ page }) => {
+    const errors = await openStudio(page)
+    await loadFixture(page, 'analytics-control', controlFixture)
+    const canvas = page.locator('canvas')
+    // Cerca de cada jugador (no encima: el jugador taparía la capa) y el centro, en disputa.
+    const points = [
+      await toScreen(canvas, 'top', -25, 0.02, -8),
+      await toScreen(canvas, 'top', 25, 0.02, 8),
+      // A igual distancia de (−25, −15) y (25, 15): sobre la mediatriz 50·x + 30·z = 0.
+      await toScreen(canvas, 'top', -6, 0.02, 10),
+    ]
+    const before = await canvasColors(page, canvas, points)
+
+    await page.getByRole('button', { name: 'Análisis' }).click()
+    await page.getByLabel('Control del espacio').check()
+    // Se pliega el panel: las capas siguen visibles y no tapa el campo.
+    await page.getByRole('button', { name: /Análisis · 1 capa activa/ }).click()
+    await page.waitForTimeout(300)
+    const after = await canvasColors(page, canvas, points)
+
+    const [homeBefore, awayBefore, contestedBefore] = before
+    const [homeAfter, awayAfter, contestedAfter] = after
+    // Local (azul #1d4ed8): sube el azul y baja el verde del césped.
+    expect(homeAfter![2] - homeBefore![2]).toBeGreaterThan(40)
+    expect(homeAfter![1]).toBeLessThan(homeBefore![1])
+    // Visitante (ámbar #fbbf24): sube el rojo, baja el azul.
+    expect(awayAfter![0] - awayBefore![0]).toBeGreaterThan(40)
+    expect(awayAfter![2]).toBeLessThanOrEqual(awayBefore![2] + 5)
+    // En disputa: casi sin color.
+    for (let k = 0; k < 3; k++) expect(Math.abs(contestedAfter![k]! - contestedBefore![k]!)).toBeLessThan(25)
+    expect(errors).toEqual([])
+  })
+
+  test('las líneas de pase y las métricas coinciden con el fixture sintético', async ({ page }) => {
+    const errors = await openStudio(page)
+    await loadFixture(page, 'analytics-lanes', lanesFixture)
+    const canvas = page.locator('canvas')
+    // A mitad de la línea abierta (hacia el 7) y de la cortada (hacia el 11).
+    // La cortada es a trazos: se muestrean varios puntos y cuenta el más oscuro.
+    const along = [3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7].map((z) => ({ x: 0.7 - (0.7 * z) / 20, z }))
+    const points = [await toScreen(canvas, 'top', 10, 0.08, 0), ...(await Promise.all(along.map((p) => toScreen(canvas, 'top', p.x, 0.08, p.z))))]
+    const before = await canvasColors(page, canvas, points)
+
+    await page.getByRole('button', { name: 'Análisis' }).click()
+    const table = page.getByRole('table')
+    const row = (label: string) => table.getByRole('row', { name: new RegExp(label) })
+    await expect(row('Líneas de pase')).toContainText('1 / 1 / 1')
+    await expect(row('Anchura')).toContainText('32,0 m')
+    await expect(row('Profundidad')).toContainText('35,0 m')
+    await expect(row('Presión sobre el balón')).toContainText('10,0 m')
+    await expect(row('Control del espacio')).toContainText('%')
+
+    await page.getByLabel('Líneas de pase del poseedor').check()
+    await page.getByRole('button', { name: /Análisis · 1 capa activa/ }).click()
+    await page.waitForTimeout(300)
+    const after = await canvasColors(page, canvas, points)
+    const brightness = (c: number[]) => c[0]! + c[1]! + c[2]!
+    // Abierta: trazo claro sobre el césped. Cortada: trazo oscuro.
+    expect(brightness(after[0]!)).toBeGreaterThan(brightness(before[0]!) + 120)
+    const darkest = Math.min(...after.slice(1).map((c, i) => brightness(c) - brightness(before[i + 1]!)))
+    // Cada muestra promedia 5×5 px y los huecos del trazo la diluyen; sin línea el cambio es ~0.
+    expect(darkest).toBeLessThan(-30)
+    expect(errors).toEqual([])
   })
 })
